@@ -1,4 +1,4 @@
-Write explanations with approximately 80% adherence to ASD-STE100 Simplified Technical English.
+Write explanations and anything likely to be viewed by humans with approximately 80% adherence to ASD-STE100 Simplified Technical English.
 
 ## First implementation plans
 

@@ -2,7 +2,7 @@
 name: plan-to-pr
 description: >-
   Run the end-to-end development pipeline for an approved implementation plan:
-  a dual-model plan review, implementation with tests, deterministic checks,
+  a three-model plan review, implementation with tests, deterministic checks,
   review-fix-loop, a draft pull request, and copilot-review-loop. It ends with
   a handoff in which a human makes the final call. Starts when asked to run
   plan-to-pr, the dev loop, or the code factory, and automatically when the
@@ -165,7 +165,7 @@ Run [review-fix-loop](../review-fix-loop/SKILL.md) in pipeline mode. Tell it
 which path the run is on, and pass the local fix cycles and the reviewer
 effort.
 
-- **Full path:** one dual-model simplification pass, then up to the local
+- **Full path:** one three-model simplification pass, then up to the local
   fix-cycle setting.
 - **Light path:** no simplification pass and one review. Fix cycles run only
   for blocking findings, never beyond the setting, and each fix is still
@@ -238,8 +238,8 @@ webhook sender", which has 4 todos.
    judgment: C2.1, whether retries should be configurable per endpoint.
    Settings: defaults (reviewers xhigh, Copilot max, 3 local and 3 PR fix
    cycles). Usage: 4 adversarial-review rounds (claude-opus-5.5 xhigh,
-   gpt-6.2-astra xhigh, none degraded), 2 Copilot reviews at MAX, 2 fix
-   cycles."
+   gpt-6.2-astra xhigh, gemini-4-neon xhigh, none degraded), 2 Copilot
+   reviews at MAX, 2 fix cycles."
 
 ## Walkthrough cases
 

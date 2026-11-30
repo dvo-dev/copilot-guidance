@@ -65,8 +65,8 @@ the final decision to a human:
 
 | Skill | What it does |
 | --- | --- |
-| `adversarial-review` | Has two isolated reviewers, the top Anthropic and top OpenAI models, independently review a change, plan, or batch of findings at the reasoning effort you choose. The agent verifies each finding before acting on it. |
-| `review-fix-loop` | Runs the unit tests and fast checks, then one dual-model simplification pass with `surgical-refactoring` that removes structure the change does not need, then iterates review and test-first fixes for 1 to 3 fix cycles. Every fix is re-reviewed. |
+| `adversarial-review` | Has three isolated reviewers, the top Anthropic and top OpenAI models and Google Gemini 4 Neon, independently review a change, plan, or batch of findings at the reasoning effort you choose. The agent verifies each finding before acting on it. |
+| `review-fix-loop` | Runs the unit tests and fast checks, then one three-model simplification pass with `surgical-refactoring` that removes structure the change does not need, then iterates review and test-first fixes for 1 to 3 fix cycles. Every fix is re-reviewed. |
 | `copilot-review-loop` | Opens a draft pull request and iterates with Copilot code review for 1 to 3 fix cycles. It triages findings with `adversarial-review`, fixes CI failures, replies to and resolves threads, requests a review of the final push without waiting for it, and posts a summary for human reviewers. |
 | `plan-to-pr` | Chains the others: plan review, implementation, the local loop, a draft pull request, the Copilot loop, and a handoff. It passes your settings to each skill. |
 
@@ -97,9 +97,10 @@ run.
 
 Requirements:
 
-- An agent host that can launch subagents on both Anthropic and OpenAI models,
-  with per-subagent model and reasoning-effort settings, such as GitHub Copilot
-  CLI or the GitHub Copilot app.
+- An agent host that can launch subagents on Anthropic, OpenAI, and Google
+  Gemini models, with per-subagent model and reasoning-effort settings, such
+  as GitHub Copilot CLI or the GitHub Copilot app. Without one of these
+  providers, reviews still run but are labeled degraded.
 - GitHub CLI authenticated with permission to push, open pull requests, request
   reviews, comment, resolve review threads, and rerun failed workflow runs.
 - Copilot code review available for the repository. Max effort is in public
@@ -111,7 +112,7 @@ approved, code-changing plan begins implementing it. To make the automatic
 start reliable, add a line like this to your personal Copilot instructions:
 
 ```text
-When a top-level session starts implementing an approved plan that changes code, invoke the plan-to-pr skill if it is available, unless I say "without plan-to-pr". For adversarial-review, I require the reviewer slots to use the top Anthropic and top OpenAI models at the reasoning effort the skill resolves; always pass the model and effort explicitly.
+When a top-level session starts implementing an approved plan that changes code, invoke the plan-to-pr skill if it is available, unless I say "without plan-to-pr". For adversarial-review, I require the reviewer slots to use the top Anthropic model, the top OpenAI model, and Gemini 4 Neon at the reasoning effort the skill resolves; always pass the model and effort explicitly.
 ```
 
 ## Repository layout

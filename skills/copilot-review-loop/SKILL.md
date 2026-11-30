@@ -17,7 +17,7 @@ description: >-
 # Copilot review loop
 
 Use Copilot code review as an external reviewer for every revision of a draft
-pull request (PR). Before anything changes, two independent
+pull request (PR). Before anything changes, three independent
 peer reviewers judge which Copilot findings are worth addressing. Each finding
 gets a reply and a resolution stamp, or stays open for people. The loop ends
 with a handover comment so a human can make the final call quickly.
@@ -472,7 +472,7 @@ sender.
 - **Requesting review 2** returns 409, because an automatic review is already
   running. The loop waits it out with `--any` and requests again: 201.
 - **Review 2** (MAX) raises C2.1: "Should retries be configurable per
-  endpoint?" Both peer reviewers call it a product decision. Escalate it:
+  endpoint?" All three peer reviewers call it a product decision. Escalate it:
   reply "Needs human input:" and leave it open.
 - **Exit:** nothing is left to fix and CI is green. The summary lists C2.1
   under Needs human judgment, C1.1 under Addressed, and C1.2 and C1.3 under

@@ -17,11 +17,13 @@ flowchart TD
     A("Resolve mode, target,<br/>intent, and reviewer effort") --> B("Freeze one identical<br/>review packet")
     B --> C{{"Anthropic reviewer<br/>read-only and isolated"}}
     B --> D{{"OpenAI reviewer<br/>read-only and isolated"}}
+    B --> N{{"Google Gemini reviewer<br/>read-only and isolated"}}
     C --> F{"Repository state<br/>unchanged?"}
     D --> F
+    N --> F
     F -->|No: first drift| B
     F -->|No: second drift| T(["Stop<br/>discard round"])
-    F -->|Yes| E("Save both raw results")
+    F -->|Yes| E("Parent saves each result<br/>or terminal failure")
     E --> G("Cluster duplicate findings")
     G --> H("Verify each trigger<br/>and cited contract")
     H --> I{"Reject a high-impact<br/>or agreed finding?"}
@@ -37,15 +39,21 @@ flowchart TD
     classDef terminal fill:#16161e,stroke:#565f89,stroke-width:1px,color:#c0caf5;
     classDef decision fill:#16161e,stroke:#7dcfff,stroke-width:1.5px,color:#c0caf5;
     class A,B,E,G,H,K,L stage;
-    class C,D,J delegated;
+    class C,D,N,J delegated;
     class M human;
     class T terminal;
     class F,I decision;
 ```
 
-If both reviewer slots fail after retry, the round is a review failure, not a
-clean review. Reviewer output is treated as a hypothesis until the parent
-verifies it.
+If a reviewer slot fails after retry, the round continues with the other
+slots and is labeled degraded. If every slot fails, the round is a review
+failure, not a clean review. Reviewer output is treated as a hypothesis until
+the parent verifies it.
+
+The parent marks a round saved only after every slot has a saved result or
+recorded failure, including unavailable slots. On resume, it checks those
+records before using the saved outputs; two results alone cannot complete a
+three-slot round. See [run-state recovery](../../skills/plan-to-pr/run-state.md#resume).
 
 ## Synthetic example output
 
@@ -63,9 +71,10 @@ balance unchanged at $40 from an opening balance of $100.
 
 - **Mode:** `change`
 - **Target:** `base...head` at synthetic SHA `abc1234`
-- **Reviewers:** Claude Opus, xhigh; GPT-6.2 Astra, xhigh
+- **Reviewers:** Claude Opus 5.5, xhigh; GPT-6.2 Astra, xhigh; Gemini 4 Neon,
+  xhigh
 - **Verdicts:** Slot A found one blocking issue; Slot B found the same issue
-  and one scope question.
+  and one scope question; Slot C found the same blocking issue.
 
 | ID | Finding | Verification | Disposition |
 | --- | --- | --- | --- |

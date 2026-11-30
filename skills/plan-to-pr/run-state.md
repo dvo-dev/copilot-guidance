@@ -76,9 +76,13 @@ must not run twice, from just before it starts until its result is recorded:
 - `simplify pass, head <sha>, touching <paths>`. Add each path before
   changing it. Cleared when the pass's commit, or `simplify no change`, is
   recorded.
-- `round L2 launched, packets/L2.md, head <sha>`, then `round L2 saved` once
-  both raw outputs are saved. Cleared when the round's ledger rows are
-  written.
+- `round L2 launched, packets/L2.md, head <sha>`, then `round L2 saved` only
+  once every participating slot has a saved raw result or recorded terminal
+  failure, and any unavailable slots are recorded. Account for all configured
+  slots (A, B, and C by default); a missing output is not a recorded failure.
+  Save these records as
+  [adversarial-review](../adversarial-review/SKILL.md#3-launch-the-reviewers)
+  describes. Cleared when the round's ledger rows are written.
 - `fix cycle 2 for L2.1, L2.3, touching <paths>`. Add each path before
   changing it. Cleared when the cycle's commit is recorded, or for
   copilot-review-loop, its push.
@@ -164,8 +168,14 @@ stays unresolved.
      `reviews/simplify.md`, and run the gate and commit as the loop describes.
    - A round launched but not saved: run it again with fresh reviewers, using
      the saved packet if `HEAD` still matches its head, and otherwise a new
-     packet. A round saved but not adjudicated: adjudicate the saved outputs.
-     Either way, then record the finished round as in step 2.
+     packet. A round marked saved but not adjudicated: first verify that every
+     participating slot has a saved result or recorded terminal failure, and
+     that unavailable slots are recorded. If any slot is unaccounted for,
+     treat the round as not saved, even if the marker says saved. Otherwise
+     adjudicate the saved outputs, carrying failed or unavailable slots into
+     the degraded report. If no slot returned a result, report a review failure
+     without dispositions. Then record the round's outcome as the loop
+     describes.
    - A fix cycle: if step 2 found its commit, record the cycle as the loop
      describes. Otherwise keep its work only if every modified or untracked
      path is on its list; if any is not, stop and ask, and never discard work.

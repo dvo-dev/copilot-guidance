@@ -3,7 +3,7 @@ name: review-fix-loop
 description: >-
   Harden the current code change locally before a pull request. Runs the
   repository's unit tests and fast checks first, then one behavior-preserving,
-  dual-model simplification pass with surgical-refactoring, then iterates
+  three-model simplification pass with surgical-refactoring, then iterates
   adversarial-review, verification, test-first fixes, and commits for up to
   the configured number of fix cycles (1 to 3, default 3), with every fix
   re-reviewed by fresh reviewers. Stops early
@@ -16,7 +16,7 @@ description: >-
 # Review-fix loop
 
 Get a change to a state where the tests pass and no adjudicated review finding
-still needs a fix, or stop with an honest list of what is left. Two
+still needs a fix, or stop with an honest list of what is left. Three
 independent reviewers look for defects; the parent decides which are
 established and worth fixing. Tests and other deterministic checks run first
 and outrank any reviewer's opinion. One simplification pass then removes
@@ -129,12 +129,13 @@ Otherwise:
 1. Set `In flight` to `simplify pass, head <sha>`.
 2. Prepare one brief with the base and head SHAs and the intent, but not the
    parent's reasons for the current design. Save it as `packets/simplify.md`
-   before launching either slot. Launch two fresh, independent subagents in
-   parallel, using the slot A and slot B models from
+   before launching any slot. Launch three fresh, independent subagents in
+   parallel, one for each slot model in
    [adversarial-review](../adversarial-review/SKILL.md#1-choose-the-reviewer-models).
-   Pass each model and the resolved reviewer effort explicitly. Both receive
-   the same brief; neither may read the other slot's output, earlier reviews,
-   or session history. Do not edit the code while they run. Tell each to:
+   Pass each model and the resolved reviewer effort explicitly, using the
+   nearest supported level where adversarial-review says to. All receive the
+   same brief; none may read another slot's output, earlier reviews, or
+   session history. Do not edit the code while they run. Tell each to:
    - invoke [surgical-refactoring](../surgical-refactoring/SKILL.md) for
      analysis only, and no other skills or subagents;
    - stay read-only: no file edits, git state changes, builds, or tests;
@@ -143,13 +144,15 @@ Otherwise:
      duplicate it removes, the smaller design, and the contracts it keeps;
    - also list current structure that has a real reason to stay.
 
-   Save each raw output or failure as `reviews/simplify-A.md` or
-   `reviews/simplify-B.md`, including the model and effort used. On resume,
-   reuse the saved brief and results; launch only slots without a saved
-   result or recorded failure. If one slot is unavailable or fails, continue
-   with the other and label the pass **single-model (degraded)**. Never fill
-   both slots with one provider. If neither returns an analysis, stop and
-   report a review failure in the simplify pass, not `simplify no change`.
+   Save each raw output or failure as `reviews/simplify-<slot>.md`, for
+   example `reviews/simplify-C.md`, including the model and effort used. On
+   resume, reuse the saved brief and results; launch only slots without a
+   saved result or recorded failure. If a slot is unavailable or fails,
+   continue with the others and label the pass degraded as adversarial-review
+   labels a round: **two-model (degraded)** or **single-model (degraded)**.
+   Never fill two slots with one provider. If no slot returns an analysis,
+   stop and report a review failure in the simplify pass, not
+   `simplify no change`.
 3. Combine duplicate candidates, keeping their source slots. Verify each
    candidate against the code and its callers, then decide:
    - **Apply** when it keeps every caller-visible contract: results, errors,
@@ -196,13 +199,13 @@ update the review count.
 
 Take the first case that applies:
 
-- **Review failure:** adversarial-review returned no result because both
-  slots failed. Stop and report.
+- **Review failure:** adversarial-review returned no result because every
+  slot failed. Stop and report.
 - **Approach-level escalation:** the reviewers show that the plan or design
   itself cannot meet the requirement. Stop and report; do not patch around it.
-- **No fix items:** exit clean, and report any other escalations. If both
-  slots listed the same changed file or area under `not_reviewed`, exit with
-  an escalation that names it instead.
+- **No fix items:** exit clean, and report any other escalations. If every
+  slot with a result listed the same changed file or area under
+  `not_reviewed`, exit with an escalation that names it instead.
 - **Fix cycles used up (N done, where N is the fix-cycle setting):** this
   review was the confirmation review.
   1. Adjudicate it fully, including verification.
@@ -291,12 +294,13 @@ endpoint, and `make test` is green.
 
 - **Simplify:** slot A finds a `PageWindow` class that only one handler uses
   and that only wraps two integers. Slot B finds a `max_page_size` option
-  that no caller sets. Both removals keep every result and error the same.
+  that no caller sets. Slot C also finds the `PageWindow` class. Both
+  removals keep every result and error the same.
   Inline the class, remove the option and the test that this change added
   for it, run the gate, and commit `Simplify implementation`.
 - **Round 1:**
-  - L1.1, P1, both slots: an off-by-one error drops the last item when a page
-    is full. Disposition: fix.
+  - L1.1, P1, all three slots: an off-by-one error drops the last item when a
+    page is full. Disposition: fix.
   - L1.2, P2, slot B: a request for page 0 returns the first page twice,
     because the handler treats 0 and 1 as the same page. Disposition: fix.
   - L1.3, P2, slot A: no test covers an empty page, and the empty case
@@ -309,7 +313,8 @@ endpoint, and `make test` is green.
   clean.
 
 Report: "Clean after 2 reviews and 1 of 3 fix cycles (claude-opus-5.5 xhigh,
-gpt-6.2-astra xhigh). Simplify removed a single-use class and an unused option
+gpt-6.2-astra xhigh, gemini-4-neon xhigh). Simplify removed a single-use class
+and an unused option
 (180 to 142 added lines). Fixed L1.1 and L1.2; rejected L1.3. `make test`
 passes."
 
@@ -319,11 +324,12 @@ passes."
 | --- | --- |
 | A test fails on the change before any review | Fix it first. Review only a green change. |
 | The same test fails on the base revision | Confirm it in a temporary worktree, record it as a baseline failure, and continue. |
-| One simplify slot finds a wrapper with one caller and no contract of its own; the other reports no candidates | Verify and inline it, run the gate, and commit `Simplify implementation` before the first review. Agreement is not required. |
-| Both simplify slots propose the same removal | Verify it once and record one decision with both source slots. |
+| One simplify slot finds a wrapper with one caller and no contract of its own; the others report no candidates | Verify and inline it, run the gate, and commit `Simplify implementation` before the first review. Agreement is not required. |
+| Two simplify slots propose the same removal | Verify it once and record one decision with both source slots. |
 | The simplify slots propose incompatible designs | Compare the alternatives against the same contracts; do not apply both or choose by vote. |
-| One simplify slot is unavailable or fails | Use the other's analysis and report single-model (degraded). |
-| Neither simplify slot returns an analysis | Stop with a review failure, not a no-change result. |
+| One simplify slot is unavailable or fails | Use the other slots' analyses and report two-model (degraded). |
+| The simplify pass resumes with A and B saved, but no result or failure for C | Reuse the saved brief and A and B results; launch only C before combining candidates. |
+| No simplify slot returns an analysis | Stop with a review failure, not a no-change result. |
 | Two adapters look duplicate, but each maps errors differently for its callers | Keep both and record the error mapping as the reason. |
 | A simplify candidate removes a guard because "the caller validates" | Apply it only after naming the check that prevents the state. Otherwise keep it. |
 | A simplify candidate would change the error type that callers see | Do not apply it. Report it as needing approval. |

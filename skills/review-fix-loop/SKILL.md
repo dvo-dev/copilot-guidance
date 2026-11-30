@@ -328,6 +328,7 @@ passes."
 | Two simplify slots propose the same removal | Verify it once and record one decision with both source slots. |
 | The simplify slots propose incompatible designs | Compare the alternatives against the same contracts; do not apply both or choose by vote. |
 | One simplify slot is unavailable or fails | Use the other slots' analyses and report two-model (degraded). |
+| The simplify pass resumes with A and B saved, but no result or failure for C | Reuse the saved brief and A and B results; launch only C before combining candidates. |
 | No simplify slot returns an analysis | Stop with a review failure, not a no-change result. |
 | Two adapters look duplicate, but each maps errors differently for its callers | Keep both and record the error mapping as the reason. |
 | A simplify candidate removes a guard because "the caller validates" | Apply it only after naming the check that prevents the state. Otherwise keep it. |

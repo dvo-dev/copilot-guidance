@@ -50,7 +50,7 @@ flowchart TD
 ```
 
 Every fix is followed by a fresh review. The simplification pass runs once,
-before the initial adversarial review.
+before the initial adversarial review, using the same three reviewer slots.
 
 ## Delegated skill flows
 

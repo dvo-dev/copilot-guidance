@@ -23,7 +23,7 @@ flowchart TD
     N --> F
     F -->|No: first drift| B
     F -->|No: second drift| T(["Stop<br/>discard round"])
-    F -->|Yes| E("Save every raw result")
+    F -->|Yes| E("Parent saves each result<br/>or terminal failure")
     E --> G("Cluster duplicate findings")
     G --> H("Verify each trigger<br/>and cited contract")
     H --> I{"Reject a high-impact<br/>or agreed finding?"}
@@ -49,6 +49,11 @@ If a reviewer slot fails after retry, the round continues with the other
 slots and is labeled degraded. If every slot fails, the round is a review
 failure, not a clean review. Reviewer output is treated as a hypothesis until
 the parent verifies it.
+
+The parent marks a round saved only after every slot has a saved result or
+recorded failure, including unavailable slots. On resume, it checks those
+records before using the saved outputs; two results alone cannot complete a
+three-slot round. See [run-state recovery](../../skills/plan-to-pr/run-state.md#resume).
 
 ## Synthetic example output
 

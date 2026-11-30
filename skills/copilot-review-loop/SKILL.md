@@ -17,7 +17,7 @@ description: >-
 # Copilot review loop
 
 Use Copilot code review as an external reviewer for every revision of a draft
-pull request (PR). Before anything changes, two independent
+pull request (PR). Before anything changes, three independent
 peer reviewers judge which Copilot findings are worth addressing. Each finding
 gets a reply and a resolution stamp, or stays open for people. The loop ends
 with a handover comment so a human can make the final call quickly.

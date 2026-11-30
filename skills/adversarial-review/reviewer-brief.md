@@ -2,7 +2,7 @@
 
 Templates the parent fills in for [adversarial-review](SKILL.md). Keep the
 wording as written and replace each `<angle-bracket>` placeholder. Send the
-identical filled-in text to both reviewer slots.
+identical filled-in text to every reviewer slot.
 
 ## Contents
 
@@ -16,9 +16,8 @@ identical filled-in text to both reviewer slots.
 ````markdown
 # Review packet
 
-You are an independent reviewer subagent. A reviewer from a different model
-provider reviews the same target separately. You will never see each other's
-output.
+You are an independent reviewer subagent. Reviewers from other model providers
+review the same target separately. You will never see each other's output.
 
 ## Rules
 

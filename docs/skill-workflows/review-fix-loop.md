@@ -79,7 +79,7 @@ $40.
 - **Gate:** format, lint, type check, and unit tests passed
 - **Simplify:** one option wrapper was removed; separate caller error mapping
   was kept
-- **Reviews:** 2 dual-model rounds at xhigh
+- **Reviews:** 2 three-model rounds at xhigh
 - **Fix cycles:** 1
 
 | Finding | Before fix | Result |

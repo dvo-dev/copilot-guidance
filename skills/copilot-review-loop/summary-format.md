@@ -7,7 +7,7 @@ at most about 40 lines, with a plain voice and no emoji headers.
 ````markdown
 <!-- copilot-review-loop:summary run=<run ID> -->
 **Copilot review loop:** <exit reason> · reviews triaged: <k> (<effort of each>) · fix cycles: <n>/<N> · CI: <green | red | none | unknown> · head: <short-sha>
-**Settings:** peer reviewers <model A> and <model B> at <reviewer effort> · Copilot review effort <level> · fix cycles <N>
+**Settings:** peer reviewers <model A>, <model B>, and <model C> at <reviewer effort, noting any slot run at a substitute level> · Copilot review effort <level> · fix cycles <N>
 
 **Needs human judgment**
 - <ID>: <the question or blocker> ([thread](<url>))

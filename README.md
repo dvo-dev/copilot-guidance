@@ -41,8 +41,8 @@ new agent session to load the updated skills.
 
 ## Optional global instructions
 
-The [global instructions](.copilot/copilot-instructions.md) contain a writing
-preference. `gh skill install` and `gh skill update` do not install or update
+The [global instructions](.copilot/copilot-instructions.md) include writing
+preferences. `gh skill install` and `gh skill update` do not install or update
 this file.
 
 For Copilot CLI, copy its text into `~/.copilot/copilot-instructions.md`, keeping

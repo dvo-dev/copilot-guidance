@@ -1,4 +1,11 @@
+## Human-readable writing
+
 Write explanations and anything likely to be viewed by humans with approximately 80% adherence to ASD-STE100 Simplified Technical English.
+
+- Avoid long inline lists in sentences or paragraphs. Use bullet points for
+  distinct items when this makes the text easier to scan.
+- Keep short, simple lists inline when they read naturally. Do not turn every
+  sentence into a bullet point.
 
 ## First implementation plans
 

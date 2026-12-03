@@ -1,31 +1,41 @@
 ---
 name: eli-tpm
 description: >-
-  Turn a dense, noisy, or AI-generated issue, spec, RFC, or rough ask into a
+  Distill a dense, noisy, or AI-generated issue, spec, or RFC—or elaborate a
+  short, high-level business ask into a concrete issue—using one compact,
   two-layer brief: a short plain-STE executive summary, one concrete business
-  walkthrough example, compact visual-explanations flows, and visible open
-  decisions for a non-technical or technical PM; plus digestible high-level
-  technical direction, an opinionated surgical-refactoring reuse assessment,
-  advisory (non-mandatory) guardrail triage, spec-vs-code drift, and evidence
-  limits in bullets and collapsed blocks for a human engineer and
-  implementation agent. Runs one topic-mode adversarial-review pass by default
-  unless skipped, and supports an optional interactive decision-resolution pass.
-  Read-only unless posting a comment is explicitly requested.
+  walkthrough example, plain-language visual-explanations flows, and visible
+  open decisions for a non-technical or technical PM; plus digestible
+  high-level technical direction, an opinionated surgical-refactoring reuse
+  assessment, advisory (non-mandatory) guardrail triage, spec-vs-code drift
+  (when distilling), and evidence limits in bullets and collapsed blocks for a
+  human engineer and implementation agent. Runs one topic-mode
+  adversarial-review pass by default unless skipped, and supports an optional
+  interactive decision-resolution pass. Read-only unless creating an issue or
+  posting a comment is explicitly requested.
 ---
 
 # Explain like I'm a technical PM
 
-Turn an overloaded, unclear, or AI-generated spec into one clear, layered brief
-for two readers:
+Produce one clear, compact, two-layer brief in either direction:
 
-- **A non-technical or technical product manager** who scans the visible top
-  section to grasp the goal, a concrete business walkthrough, the main flow,
-  and the open decisions in under a minute.
-- **A human engineer ("meat proxy") and an implementation agent** who open the
-  digestible details below to see what already exists, what scaffolding to
-  reuse, which speculative guards are optional, where the original spec has
-  drifted, and what is out of scope—enough to form an execution plan without
-  drowning in word salad or premature hardening.
+- **Distill:** turn an overloaded, unclear, or AI-generated issue, spec, or RFC
+  into a scannable brief without walls of text or speculative hardening.
+- **Elaborate:** turn a short, high-level business ask into a concrete,
+  ready-to-plan issue grounded in current code, under the exact same
+  readability, verbosity, reuse, and advisory-guardrail rules.
+
+Every brief serves two distinct readers without mixing their layers:
+
+- **Layer 1 (visible) — non-technical or technical product manager:** scans the
+  visible top section in under a minute to grasp the goal, a concrete business
+  walkthrough, the main flow in plain domain language, and the open decisions.
+- **Layer 2 (collapsed details) — human engineer ("meat proxy") and
+  implementation agent:** opens the named `<details>` blocks below for exact
+  code entry points, a `surgical-refactoring` reuse opinion, advisory guardrail
+  trade-offs, spec drift (in distill mode), and evidence limits—enough
+  architectural direction to form an execution plan, without turning into a
+  per-file coding or unit-test checklist.
 
 Write in plain, active English with approximately 80% adherence to ASD-STE100
 Simplified Technical English (plain-STE): short sentences, one idea per
@@ -39,18 +49,29 @@ writing diagrams, tables, or alerts, and
 mode to form the reuse opinion.
 
 Respect the host repository's instructions, safety rules, and approval gates.
-Drafting a brief is read-only: it does not authorize editing code, running
-mutating commands, editing an issue body, posting a comment, or starting
-implementation.
+Drafting a brief is strictly read-only: inspect source and tests only. Do not
+edit code, run tests, execute throwaway verification scripts, edit an issue
+body, create an issue, post a comment, or start implementation unless
+separately authorized.
 
 ## Inputs and scope
 
-- **The source ask:** an issue, epic, PRD, RFC, ADR, or rough request, plus any
-  linked decisions or comments.
+- **The source ask:** either a dense/noisy issue, epic, PRD, RFC, or ADR
+  (**distill mode**) or a short, high-level business request (**elaborate
+  mode**), plus any linked decisions or comments.
 - **The codebase:** the relevant repository or repositories at the current
   revision (or a revision the user names). Always verify claims against real
-  source rather than trusting old symbols, line numbers, or merge states in the
-  spec.
+  source rather than trusting old symbols, line numbers, or merge states.
+- **Mode behavior:**
+  - In **distill mode**, include **Where the original spec is out of date**
+    when claims differ from current code, and triage speculative guardrails
+    proposed in the spec.
+  - In **elaborate mode**, ground the short ask in current code to define
+    concrete user-visible outcomes and high-level acceptance criteria. Surface
+    every unstated product or policy rule in **Open decisions for people**
+    instead of silently inventing rules. Omit the spec-drift block when there
+    is no prior spec. Keep the same compact size and advisory-guardrail rules
+    so elaboration never produces word salad or premature hardening.
 - **Artifact storage:** save drafts, review packets, and review ledgers under
   `eli-tpm/<slug-or-timestamp>/` in the host's session artifact directory,
   never in the repository. When producing a revised version, save it as a
@@ -141,75 +162,98 @@ in production during execution planning.
 ## 4. Write the layered brief
 
 Invoke [visual-explanations](../visual-explanations/SKILL.md) before writing
-diagrams, tables, or alerts. Keep the opening tight so a PM can read the
-visible portion without hitting a wall of text.
+diagrams, tables, or alerts. Keep the opening tight and strictly readable for a
+non-technical PM.
 
-### Layout and visibility rules
+### Layer 1 rules: visible PM layer (always unfolded)
 
-Put sections in this order:
-
-#### Visible PM layer (always unfolded)
+- **Plain product language only:** Keep function signatures, `file:line`
+  citations, error variable names, library types, and raw config or environment
+  variable names **out of Layer 1**. Put every exact code symbol and
+  `file:line` pointer in Layer 2 (`<details>`).
+- **Absolute size budget (not just a percentage):** Keep the entire visible
+  Layer 1 compact enough to scan in one minute:
+  - Dense spec (distill): roughly **1,500 to 3,500 visible characters** (at
+    most 45% of total length, and strictly shorter than the source spec).
+  - Small spec or short business ask (including elaborate mode): **under about
+    2,200 visible characters**, with total brief length proportionally compact
+    (**under about 7,500 characters**).
+- Put Layer 1 sections in this order:
 
 1. **Executive summary.** Put it right after the title—never put an alert,
    table, or `<details>` block above it. Write **2 to 4 short plain-STE
-   sentences** (at most about 90 words) stating the problem, the intended
+   sentences** (at most about 85 words) stating the problem, the intended
    effect, and who or what changes. A ticket number or subsystem name alone is
    not a summary.
 2. **Business walkthrough example.** Almost always include one concrete,
    clearly labelled illustrative scenario (named user or account with concrete
-   numbers) showing **before vs. after**. Omit it only for pure internal
-   refactors that have zero user-visible or caller-visible behavior change.
+   numbers) showing **before vs. after** in a short table or 3–5 bullet steps.
+   Omit it only for pure internal refactors that have zero user-visible or
+   caller-visible behavior change.
 3. **Main flow and outcomes.** One compact ASCII flow diagram in a fenced
-   `text` block and/or a short outcome table (keep cells to one or two short
-   sentences). Collapse extra edge cases if the table grows long.
+   `text` block using plain business/behavioral steps (not code pseudocode)
+   and/or a short outcome table. In **elaborate mode**, you may add 3–5 short
+   bulleted acceptance criteria right below the flow.
 4. **Open decisions for people.** Always visible table of genuine product,
-   policy, or ownership choices that a meat proxy must resolve:
+   policy, scope-cut, or ownership choices that a meat proxy must resolve:
 
    | Decision needed | Why it matters | Suggested default / options |
    | --- | --- | --- |
 
-   Never hide open decisions inside `<details>`. When no decisions are open,
-   state that in one line instead of leaving an empty table.
+   Keep every cell to **1 to 2 short plain sentences** (roughly 25–35 words max
+   per cell); put code evidence and deep edge cases in Layer 2. Never hide open
+   decisions inside `<details>`. When no decisions are open, state that in one
+   line instead of leaving an empty table.
 
-#### Digestible eng + agent handoff layer
+### Layer 2 rules: digestible eng + agent handoff layer
 
-Keep technical direction high-level—enough for another agent and a meat proxy
-to draft an execution plan, **not** a line-by-line coding checklist.
+Keep technical direction at **architectural seam and contract level**—enough
+for another agent and a meat proxy to draft an execution plan, **not** a
+per-file coding checklist, loop pseudocode, build/lint command list, or
+enumerated unit-test matrix.
 
-- **Length and collapsing rule:** For a long or noisy spec, collapse supporting
-  technical detail into named `<details>` blocks so the visible part outside
-  `<details>` stays concise (roughly 45% or less of total length and shorter
-  than the original spec). For a small, clean spec, keep the entire brief short
-  and use at most 1 or 2 `<details>` blocks; never collapse a block of 5 lines
-  or fewer just to add markup.
+- **Collapsing rule:** For a dense spec, collapse Layer 2 subsections into
+  named `<details>` blocks. For a small spec or short ask, use **at most 2**
+  `<details>` blocks (up to 3 in elaborate mode); combine short related
+  subsections rather than creating tiny blocks, and never collapse a section of
+  5 lines or fewer just to add markup.
 - **Markup hygiene:** Give every `<summary>` a descriptive title. Put a blank
   line right after `</summary>` and right before `</details>`. Never put GitHub
   alert syntax (`> [!NOTE]`, `> [!WARNING]`, etc.) inside `<details>`—use a
   bold lead-in there instead. Use at most 3 top-level alerts, never
-  back-to-back.
+  back-to-back, and keep top-level alerts free of `file:line` paths.
+- **Proposed deferrals vs. Out of scope:** Never declare an explicit spec
+  requirement "Out of scope" as settled fact while also asking in Open
+  decisions whether to defer it. List it in Open decisions as a proposed scope
+  cut (`Reuse, changed requirements`), and label it *proposed deferral pending
+  owner approval* in Layer 2.
 
-Include these subsections (folding long sections into named `<details>` blocks):
+Include these Layer 2 topics (grouped cleanly into named `<details>` blocks):
 
 5. **High-level technical direction and reuse opinion.**
-   - Bulleted summary of what already exists vs. what is new, with key entry
-     points (`file:line` pointers).
+   - Concise bullets of what already exists vs. what changes, with exact entry
+     points (`file:line` pointers) and mandatory invariants that reuse cannot
+     waive. Do not list unit test cases or step-by-step code loops.
    - Compact **Reuse opinion** table (`Option | Class | Opinion and trade-off`)
      from step 2.
-   - Short **Do not build / Out of scope** bullet list to prevent speculative
-     frameworks and scope creep.
-6. **Advisory guardrail and hardening notes** (in `<details>` when > 5 lines).
+   - Short **Non-goals and proposed deferrals** bullet list distinguishing true
+     out-of-scope items from proposed scope cuts awaiting owner approval.
+6. **Advisory guardrail and hardening notes.**
    - Table (`Proposed guard or risk | Failure scenario | Cheaper or non-code
      option | Advisory note`) with a one-line header stating these are advisory
-     options for the meat proxy and implementation agent, not hard rules.
-7. **Where the original spec is out of date** (in `<details>`, omit if none).
+     options for the meat proxy and implementation agent, not hard rules. Keep
+     mandatory security, authorization, and isolation controls out of this
+     table.
+7. **Where the original spec is out of date** (distill mode only; omit if none
+   or in elaborate mode).
    - Two-column table (`Original spec says | Current code says`).
-8. **Decisions already made** (in `<details>`, include when prior decisions or
-   step 6 resolved choices).
+8. **Decisions already made** (include when prior decisions or step 6 resolved
+   choices).
    - Table (`Question | Status | Decision | Why accepted or deferred`), naming
      the topics in `<summary>` and stating when to revisit any deferral.
-9. **Source snapshot, review status, and unknowns** (in `<details>`).
+9. **Source snapshot, review status, and unknowns.**
    - Exact inspected commit SHA(s), key references, whether tests were
-     inspected vs. run, `adversarial-review` coverage (or `skipped`), and
+     inspected (not run), `adversarial-review` coverage (or `skipped`), and
      explicit unknowns (live flags, production volume, uninspected consumers).
 
 ## 5. Run one adversarial review pass (default on)
@@ -221,23 +265,32 @@ When `Adversarial review` is `on`:
    mode**, passing the resolved reviewer effort and a single round (`round 1`,
    prefix `E`). Inline `draft-v1.md` verbatim in the review packet and list the
    inspected repository and key file paths under `Related repository paths`.
-   Never pass session-state file paths in the packet.
+   Never pass session-state file paths in the packet. All reviewer subagents
+   run read-only through the host's own authorized subagent tool within the
+   same configured environment; never send code to external third-party
+   services outside the host's subagent tool.
 3. Adjudicate every finding (`fix`, `reject`, `defer`, `escalate`) against
    actual source following `adversarial-review`'s verification and validator
    rules. Save the ledger in the session artifact folder.
 4. Apply **one bounded revision** to write `final.md`:
    - Fix verified factual, contract, or reuse errors.
+   - **Keep Layer 1 clean during revision:** put code-level details, technical
+     edge cases, and `file:line` pointers from review findings into Layer 2
+     (`<details>`), never into the visible PM summary, flow, or decision cells.
    - Move unresolved product, policy, or ownership escalations into the visible
-     **Open decisions for people** table—never silently decide them.
-   - Re-check visible density, plain-STE clarity, bullet-list formatting, and
-     `<details>` hygiene so the revision does not re-bloat the PM opening.
-5. Record the compact review summary (models, efforts, degraded status if any,
-   counts by disposition, and evidence limits) in the collapsed snapshot block
-   and in the chat handoff.
+     **Open decisions for people** table in 1–2 short plain sentences each—never
+     silently decide them.
+   - Re-check visible character budget, PM-plain language, bullet-list
+     formatting, and `<details>` hygiene before finishing.
+5. Record the compact review summary (models, efforts, degraded or blocked
+   status if any, counts by disposition, and evidence limits) in the collapsed
+   snapshot block and in the chat handoff.
 
 If the user skipped review, note `Adversarial review: skipped by request` in
-the snapshot block and handoff. Do not loop beyond one revision unless the user
-explicitly asks for another round.
+the snapshot block and handoff. If a host or provider policy genuinely blocks
+launching reviewers, record `review blocked` honestly and never claim a clean
+review. Do not loop beyond one revision unless the user explicitly asks for
+another round.
 
 ## 6. Optional interactive decision walkthrough
 
@@ -260,21 +313,28 @@ presenting a brief with open decisions, if they choose to resolve them now):
 
 ## Posting to a tracker (only when authorized)
 
-- Drafting a brief never authorizes posting to GitHub or another issue tracker.
-- When the user explicitly asks to post the brief on an issue, post it as a
-  **separate comment** rather than overwriting the original issue body (unless
-  they explicitly ask to edit the body).
-- Re-read the issue comments before posting to avoid duplicates, verify exact
-  read-back after posting, and return the canonical comment URL.
+- Drafting a brief never authorizes creating an issue, editing an issue body,
+  or posting a comment.
+- When explicitly asked to post on an existing issue (**distill mode**), post
+  as a **separate comment** rather than overwriting the original issue body
+  (unless the user explicitly asks to edit the body). Re-read comments first to
+  avoid duplicates.
+- When explicitly asked to file a new issue (**elaborate mode**), follow the
+  repository's issue template if one exists and create the issue only after
+  explicit authorization.
+- Verify exact read-back after posting and return the canonical URL.
 
 ## Boundaries
 
-- Read-only for repository code, git state, builds, tests, feature flags, and
-  production unless separately authorized.
+- Strictly read-only for repository code, git state, builds, tests, throwaway
+  verification code, feature flags, and production unless separately
+  authorized.
 - Never fabricate metrics, incident counts, flag states, or owners; mark
   missing facts as unknown.
-- Do not turn the brief into a per-file implementation plan or prescribe
-  speculative hardening as mandatory rules.
+- In elaborate mode, never invent unapproved business rules to fill gaps—turn
+  every unstated policy choice into a visible Open decision.
+- Do not turn the brief into a per-file implementation plan, unit-test list, or
+  mandatory hardening checklist.
 - Never waive mandatory security, authorization, or isolation controls in the
   name of simplification or reuse.
 
@@ -286,7 +346,7 @@ add idempotent usage posting to a billing ledger, mentions an old method name
 Redis cache.
 
 ````markdown
-# Brief: Idempotent usage posting in the billing ledger
+# Brief: Post each billing usage event once
 
 Usage events can arrive twice or at the same time during retries. This change
 ensures each usage event debits an account once and returns the original ledger
@@ -307,18 +367,19 @@ Account A starts the month with a **$100** balance. Event `usage-731` posts a
 ## Main flow
 
 ```text
-UsageChargeWorker.post(usage-731)
-  |-- entry exists for (account_id, event_id) -> return original entry (no write)
-  |-- concurrent insert hits unique key       -> reload winner's entry (no second write)
-  `-- new event -> check balance policy -> append $60 debit ($100 -> $40)
+Incoming usage event
+  |-- already posted for this account -> return original entry (no write)
+  |-- concurrent duplicate arrives    -> reload winner's entry (no second write)
+  `-- new event -> check balance policy -> post $60 debit ($100 -> $40)
 ```
 
 ## Open decisions for people
 
 | Decision needed | Why it matters | Suggested default / options |
 | --- | --- | --- |
-| How should fractional cents (for example `$10.005`) round? | Preview and posting must agree on the invoice total. | Keep the existing half-up calculator until Billing Policy sets a new rule. |
+| How should fractional cents (for example `$10.005`) round? | Preview and posting must agree on the invoice total. | Keep the current half-up rule until Billing Policy sets a new one. |
 | May a usage debit take a balance below zero? | Changes credit and collections policy. | Keep rejecting negative balances under the existing rule. |
+| Approve deferring the Redis cache and separate idempotency service? | Keeps the change small, but repeated retries still hit primary storage. | Start with the ledger key and revisit caching if load metrics require it. |
 
 <details>
 <summary>High-level technical direction and reuse opinion</summary>
@@ -330,20 +391,20 @@ UsageChargeWorker.post(usage-731)
   `appendLedgerEntry` (`ledger/store.go:88`).
 - New: a unique `(account_id, usage_event_id)` key on the ledger table and a
   conflict-reload branch inside `UsageChargeWorker.post`.
-- Keep invoice preview (`ledger/preview.go:15`) calling only the shared
-  calculator—never `appendLedgerEntry`.
+- Mandatory boundary: invoice preview (`ledger/preview.go:15`) must continue
+  calling only the shared calculator—never `appendLedgerEntry`.
 
 **Reuse opinion (`surgical-refactoring`):**
 
 | Option | Class | Opinion and trade-off |
 | --- | --- | --- |
-| Add unique key + conflict reload in `UsageChargeWorker.post` | Reuse, same requirements | **Start here.** Keeps one owner, preserves preview's read-only boundary, and needs no new service. |
-| New `UsageIdempotencyService` + Redis cache | New implementation | **Do not build.** Adds a second write path and cache invalidation complexity without proven load need. |
+| Add unique key + conflict reload in `UsageChargeWorker.post` | Reuse, changed requirements (defers Redis cache) | **Start here, pending owner approval.** Keeps one owner, preserves preview's read-only boundary, and needs no new service. |
+| New `UsageIdempotencyService` + Redis cache | New implementation | **Do not build yet.** Adds a second write path and cache invalidation without proven load need. |
 
-**Do not build / Out of scope:**
+**Non-goals and proposed deferrals:**
 
-- No new idempotency microservice or Redis balance cache.
-- No changes to invoice preview write permissions or negative-balance policy.
+- Non-goal: changes to invoice preview write permissions or negative-balance policy.
+- Proposed deferral (pending owner approval): separate idempotency service and Redis balance cache.
 
 </details>
 
@@ -388,14 +449,15 @@ against production practicality.
 
 | Input | Expected behavior |
 | --- | --- |
-| Dense AI-generated issue with stale symbol names and speculative guards | Ground against current code, invoke `visual-explanations` and `surgical-refactoring`, write compact visible PM layer with business walkthrough and open decisions, collapse drift/guardrails/direction into named `<details>` blocks, and run 1-round `topic` `adversarial-review` before finalizing. |
-| User says "eli-tpm this spec, skip review" | Skip `adversarial-review`, record `skipped by request` in the snapshot block, and deliver the reviewed-skipped brief. |
-| Spec prescribes a new parallel service when an existing endpoint already handles most of the flow | `surgical-refactoring` compares reuse-same, reuse-changed, and new options and recommends the smallest credible reuse path with `file:line` pointers. |
+| Dense AI-generated issue with stale symbol names and speculative guards (**distill**) | Ground against current code, keep Layer 1 plain-English with business walkthrough and open decisions, collapse code pointers/drift/guardrails/direction into named `<details>` blocks, and run 1-round `topic` `adversarial-review` before finalizing. |
+| Short 2-sentence business ask to turn into a concrete issue (**elaborate**) | Ground against current code, produce the same compact two-layer brief with business walkthrough, plain flow, high-level acceptance criteria, reuse opinion, and advisory guardrails; put every unstated business rule in visible Open decisions instead of guessing; omit the spec-drift block. |
+| User says "eli-tpm this spec, skip review" | Skip `adversarial-review`, record `skipped by request` in the snapshot block, and deliver the brief. |
+| Spec prescribes a new parallel service when an existing endpoint already handles most of the flow | `surgical-refactoring` compares reuse-same, reuse-changed, and new options, recommends the smallest credible reuse path with `file:line` pointers in Layer 2, and puts any deferred spec requirement in Open decisions for approval. |
 | Spec mixes a mandatory tenant-authorization check with a speculative Redis cache | Keep tenant authorization as a mandatory requirement; put only the speculative cache in the advisory guardrail table. |
-| Small, already-short spec with 1 open question | Keep the whole brief compact and use at most 1–2 `<details>` blocks; do not pad or force collapsing on short sections. |
+| Small, already-short spec with 1 open question | Keep the whole brief compact (under ~2,200 visible chars and at most 2 `<details>` blocks); keep Layer 1 free of code jargon and do not turn Layer 2 into a unit-test checklist. |
 | Pure internal refactor with no user- or caller-visible change | Omit the business walkthrough example instead of inventing a forced story; keep the executive summary, flow/reuse opinion, and open decisions crisp. |
-| `adversarial-review` finds one verified factual bug and one open product policy question | Fix the factual bug in one bounded revision without re-bloating the visible PM layer; add the policy question to visible Open decisions. |
-| User asks to post the brief on issue #42 | Re-read comments to avoid duplicates, post as a separate comment (do not overwrite the issue body), verify exact read-back, and return the comment URL. |
+| `adversarial-review` finds a code-level bug and an open product policy question | Fix the code-level detail inside Layer 2 (`<details>`) without leaking code jargon into Layer 1; add the policy question to visible Open decisions in 1–2 plain sentences. |
+| User asks to post the brief on issue #42 (or file a new issue in elaborate mode) | Post as a separate comment (never overwrite the issue body unless asked) or file the new issue per template, verify exact read-back, and return the canonical URL. |
 | User does not mention posting | Return the brief in chat (and save in session artifacts); make zero tracker or repository writes. |
 | User asks to walk through open decisions interactively after seeing the brief | Walk through decisions one topic at a time, move resolved choices to collapsed **Decisions already made** with rationale and revisit triggers, save a separate revised file, and note post-review edits were not re-reviewed. |
 | Downstream consumer repository or live flags are unavailable | Bound every affected claim and list the missing sources explicitly under Unknowns. |

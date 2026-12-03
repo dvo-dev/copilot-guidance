@@ -118,11 +118,11 @@ Incoming usage event
 
 ## Open decisions for people
 
-| Decision needed | Why it matters | Suggested default / options |
+| Decision needed | Why it matters (with example) | Suggested default / options |
 | --- | --- | --- |
-| How should fractional cents (for example `$10.005`) round? | Preview and posting must agree on the invoice total. | Keep the current half-up rule until Billing Policy sets a new one. |
-| May a usage debit take a balance below zero? | Changes credit and collections policy. | Keep rejecting negative balances under the existing rule. |
-| Approve deferring the Redis cache and separate idempotency service? | Keeps the change small, but repeated retries still hit primary storage. | Start with the ledger key and revisit caching if load metrics require it. |
+| How should fractional cents round? | A `$10.005` charge could preview as `$10.01` and post as `$10.00`, causing invoice mismatches. | Keep the current half-up rule until Billing Policy sets a new one. |
+| May a usage debit take a balance below zero? | An account with `$40` left could be debited `$60` to `-$20`, creating unpaid credit exposure. | Keep rejecting negative balances under the existing rule. |
+| Approve deferring the Redis cache and separate idempotency service? | Without a cache, 50 retries of `usage-731` hit primary storage instead of memory, while shipping sooner. | Start with the ledger key and revisit caching if load metrics require it. |
 
 <details>
 <summary>High-level technical direction and reuse opinion</summary>

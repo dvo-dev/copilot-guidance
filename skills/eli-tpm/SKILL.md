@@ -173,11 +173,11 @@ non-technical PM.
   `file:line` pointer in Layer 2 (`<details>`).
 - **Absolute size budget (not just a percentage):** Keep the entire visible
   Layer 1 compact enough to scan in one minute:
-  - Dense spec (distill): roughly **1,500 to 3,500 visible characters** (at
+  - Dense spec (distill): roughly **1,500 to 3,800 visible characters** (at
     most 45% of total length, and strictly shorter than the source spec).
   - Small spec or short business ask (including elaborate mode): **under about
-    2,200 visible characters**, with total brief length proportionally compact
-    (**under about 7,500 characters**).
+    2,500 visible characters**, with total brief length proportionally compact
+    (**under about 8,000 characters**).
 - Put Layer 1 sections in this order:
 
 1. **Executive summary.** Put it right after the title—never put an alert,
@@ -197,13 +197,15 @@ non-technical PM.
 4. **Open decisions for people.** Always visible table of genuine product,
    policy, scope-cut, or ownership choices that a meat proxy must resolve:
 
-   | Decision needed | Why it matters | Suggested default / options |
+   | Decision needed | Why it matters (with example) | Suggested default / options |
    | --- | --- | --- |
 
-   Keep every cell to **1 to 2 short plain sentences** (roughly 25–35 words max
-   per cell); put code evidence and deep edge cases in Layer 2. Never hide open
-   decisions inside `<details>`. When no decisions are open, state that in one
-   line instead of leaving an empty table.
+   Illustrate each row's `Why it matters` cell with a brief, concrete business
+   example (an account, amount, or user-visible outcome) rather than abstract
+   stakes alone. Keep every cell to **1 to 2 short plain sentences** (roughly
+   25–40 words max per cell); put code evidence and deep edge cases in Layer 2.
+   Never hide open decisions inside `<details>`. When no decisions are open,
+   state that in one line instead of leaving an empty table.
 
 ### Layer 2 rules: digestible eng + agent handoff layer
 
@@ -262,7 +264,8 @@ Include these Layer 2 topics (grouped cleanly into named `<details>` blocks):
 8. **Decisions already made** (include when prior decisions or step 6 resolved
    choices).
    - Table (`Question | Status | Decision | Why accepted or deferred`), naming
-     the topics in `<summary>` and stating when to revisit any deferral.
+     the topics in `<summary>`, adding a brief business example where it
+     clarifies the trade-off, and stating when to revisit any deferral.
 9. **Source snapshot, review status, and unknowns.**
    - Exact inspected commit SHA(s), key references, whether tests were
      inspected (not run), `adversarial-review` coverage (or `skipped`), and
@@ -390,11 +393,11 @@ Incoming usage event
 
 ## Open decisions for people
 
-| Decision needed | Why it matters | Suggested default / options |
+| Decision needed | Why it matters (with example) | Suggested default / options |
 | --- | --- | --- |
-| How should fractional cents (for example `$10.005`) round? | Preview and posting must agree on the invoice total. | Keep the current half-up rule until Billing Policy sets a new one. |
-| May a usage debit take a balance below zero? | Changes credit and collections policy. | Keep rejecting negative balances under the existing rule. |
-| Approve deferring the Redis cache and separate idempotency service? | Keeps the change small, but repeated retries still hit primary storage. | Start with the ledger key and revisit caching if load metrics require it. |
+| How should fractional cents round? | A `$10.005` charge could preview as `$10.01` and post as `$10.00`, causing invoice mismatches. | Keep the current half-up rule until Billing Policy sets a new one. |
+| May a usage debit take a balance below zero? | An account with `$40` left could be debited `$60` to `-$20`, creating unpaid credit exposure. | Keep rejecting negative balances under the existing rule. |
+| Approve deferring the Redis cache and separate idempotency service? | Without a cache, 50 retries of `usage-731` hit primary storage instead of memory, while shipping sooner. | Start with the ledger key and revisit caching if load metrics require it. |
 
 <details>
 <summary>High-level technical direction and reuse opinion</summary>

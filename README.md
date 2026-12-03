@@ -1,7 +1,8 @@
 # copilot-guidance
 
-Reusable agent skills for code explanations, reviews, pull request descriptions,
-implementation planning, and an agentic development pipeline.
+Reusable agent skills for intent briefs, code explanations, reviews, pull
+request descriptions, implementation planning, and an agentic development
+pipeline.
 
 ## Workflow documentation
 

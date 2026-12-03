@@ -209,8 +209,8 @@ non-technical PM.
 
 Keep technical direction at **architectural seam and contract level**—enough
 for another agent and a meat proxy to draft an execution plan, **not** a
-per-file coding checklist, loop pseudocode, build/lint command list, or
-enumerated unit-test matrix.
+per-file coding checklist, loop pseudocode, build/lint command list,
+enumerated unit-test matrix, or step-by-step release runbook.
 
 - **Collapsing rule:** For a dense spec, collapse Layer 2 subsections into
   named `<details>` blocks. For a small spec or short ask, use **at most 2**
@@ -227,6 +227,13 @@ enumerated unit-test matrix.
   decisions whether to defer it. List it in Open decisions as a proposed scope
   cut (`Reuse, changed requirements`), and label it *proposed deferral pending
   owner approval* in Layer 2.
+- **Rollout dependencies, not deploy runbooks:** When external sequencing or
+  rollout prerequisites matter, list them in **at most 3 to 5 short bullets**
+  naming the dependency or deploy-safety invariant (for example, preserving
+  group indexes or required permissions). Never write a numbered step-by-step
+  deploy script, pod-restart procedure, or telemetry tag list, and never move
+  speculative guardrails or alert rules out of the advisory table into
+  "release gates."
 
 Include these Layer 2 topics (grouped cleanly into named `<details>` blocks):
 
@@ -282,6 +289,9 @@ When `Adversarial review` is `on`:
    - **Keep Layer 1 clean during revision:** put code-level details, technical
      edge cases, and `file:line` pointers from review findings into Layer 2
      (`<details>`), never into the visible PM summary, flow, or decision cells.
+     Do not turn rollout review findings into a step-by-step deploy runbook or
+     smuggle advisory guardrails and telemetry lists into mandatory "release
+     gates."
    - Move unresolved product, policy, or ownership escalations into the visible
      **Open decisions for people** table in 1–2 short plain sentences each—never
      silently decide them.
@@ -338,8 +348,8 @@ presenting a brief with open decisions, if they choose to resolve them now):
   missing facts as unknown.
 - In elaborate mode, never invent unapproved business rules to fill gaps—turn
   every unstated policy choice into a visible Open decision.
-- Do not turn the brief into a per-file implementation plan, unit-test list, or
-  mandatory hardening checklist.
+- Do not turn the brief into a per-file implementation plan, unit-test list,
+  step-by-step deploy runbook, or mandatory hardening checklist.
 - Never waive mandatory security, authorization, or isolation controls in the
   name of simplification or reuse.
 

@@ -30,22 +30,13 @@ Hosts that ignore Mermaid init directives use their own diagram theme.
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"background":"#1a1b26","primaryColor":"#24283b","primaryTextColor":"#c0caf5","primaryBorderColor":"#7aa2f7","secondaryColor":"#1f2335","secondaryTextColor":"#c0caf5","secondaryBorderColor":"#bb9af7","tertiaryColor":"#16161e","tertiaryTextColor":"#c0caf5","tertiaryBorderColor":"#7dcfff","lineColor":"#7dcfff","textColor":"#c0caf5","mainBkg":"#24283b","nodeBorder":"#7aa2f7","clusterBkg":"#16161e","clusterBorder":"#565f89","defaultLinkColor":"#7dcfff","edgeLabelBackground":"#1a1b26","titleColor":"#bb9af7","fontFamily":"ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, monospace"},"flowchart":{"curve":"basis","htmlLabels":true,"nodeSpacing":30,"rankSpacing":34,"padding":10}}}%%
 flowchart TD
-    NEED(["Person: business intent<br/>or desired behavior change"])
+    NEED(["Person: noisy spec or<br/>high-level business ask"])
+    ELITPM{{"<a href='https://github.com/dvo-dev/copilot-guidance/blob/main/docs/skill-workflows/eli-tpm.md'>eli-tpm</a><br/>distill or elaborate into a layered brief<br/>(delegates visuals, reuse, and review)"}}
+    DECIDE(["Meat proxy: resolve open decisions<br/>and form implementation plan"])
 
-    subgraph SHAPE["Meat proxy: shape technical intent"]
-        ELITPM{{"<a href='https://github.com/dvo-dev/copilot-guidance/blob/main/docs/skill-workflows/eli-tpm.md'>eli-tpm</a><br/>distill noisy specs or elaborate<br/>business asks into a layered brief"}}
-        VISUAL{{"<a href='https://github.com/dvo-dev/copilot-guidance/blob/main/docs/skill-workflows/visual-explanations.md'>visual-explanations</a><br/>make paths and tradeoffs readable"}}
-        REUSE{{"<a href='https://github.com/dvo-dev/copilot-guidance/blob/main/docs/skill-workflows/surgical-refactoring.md'>surgical-refactoring</a><br/>reuse existing scaffolding and contracts"}}
-        TECH("Human-readable technical intent<br/>assumptions, reuse, and open choices")
-    end
-
-    NEED --> ELITPM
-    ELITPM -->|visuals| VISUAL --> TECH
-    ELITPM -->|reuse opinion| REUSE --> TECH
-    NEED -.->|manual: direct visual| VISUAL
-    NEED -.->|manual: direct reuse| REUSE
-    TECH -.->|optional: teaching pass| WALK{{"<a href='https://github.com/dvo-dev/copilot-guidance/blob/main/docs/skill-workflows/plan-walkthrough-quiz.md'>plan-walkthrough-quiz</a>"}}
-    TECH --> APPROVE(["Person approves plan"])
+    NEED --> ELITPM --> DECIDE
+    DECIDE -.->|optional: teaching pass| WALK{{"<a href='https://github.com/dvo-dev/copilot-guidance/blob/main/docs/skill-workflows/plan-walkthrough-quiz.md'>plan-walkthrough-quiz</a>"}}
+    DECIDE --> APPROVE(["Person approves plan"])
     WALK --> APPROVE
 
     subgraph FACTORY["plan-to-pr: current automated factory"]
@@ -90,12 +81,11 @@ flowchart TD
     classDef terminal fill:#16161e,stroke:#565f89,stroke-width:1px,color:#c0caf5;
     classDef decision fill:#16161e,stroke:#7dcfff,stroke-width:1.5px,color:#c0caf5;
     classDef optional fill:#16161e,stroke:#565f89,stroke-width:1px,color:#a9b1d6,stroke-dasharray:4 3;
-    class TECH,INTAKE,BUILD,GATEA,GATEB,HANDOFF,CHOICES stage;
-    class VISUAL,REUSE,ELITPM,WALK,REVIEW,LOCAL,PR,DESC,FLOW,ANNOTATE,REFINE delegated;
-    class NEED,APPROVE,MERGED,RERUN,REAPPROVE human;
+    class INTAKE,BUILD,GATEA,GATEB,HANDOFF,CHOICES stage;
+    class ELITPM,WALK,REVIEW,LOCAL,PR,DESC,FLOW,ANNOTATE,REFINE delegated;
+    class NEED,DECIDE,APPROVE,MERGED,RERUN,REAPPROVE human;
     class HUMAN decision;
 
-    style SHAPE fill:#14151f,stroke:#565f89,stroke-width:1px,color:#bb9af7;
     style FACTORY fill:#16161e,stroke:#7aa2f7,stroke-width:1.5px,color:#c0caf5;
     style REVIEWPR fill:#14151f,stroke:#bb9af7,stroke-width:1px,color:#bb9af7;
 ```

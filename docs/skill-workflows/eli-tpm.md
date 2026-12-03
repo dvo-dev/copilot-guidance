@@ -60,9 +60,11 @@ flowchart TD
   `Reuse, changed requirements`, `New implementation`). It never authorizes
   code edits or waiving mandatory security, authorization, or isolation
   controls.
-- [`visual-explanations`](visual-explanations.md) owns the ASCII diagrams,
-  tables, and alert conventions. `eli-tpm` owns the two-layer layout, Layer 1
-  plain-language boundary, length budget, and collapsing rules.
+- [`visual-explanations`](visual-explanations.md) owns the ASCII diagrams
+  (both the plain Layer 1 flow and the high-level Layer 2 call graph showing
+  where code changes live or insert), tables, and alert conventions. `eli-tpm`
+  owns the two-layer layout, Layer 1 plain-language boundary, length budget,
+  and collapsing rules.
 - [`adversarial-review`](adversarial-review.md) runs one `topic`-mode round by
   default on the inlined `draft-v1.md` and named repository paths, returning
   verified dispositions (`fix`, `reject`, `defer`, `escalate`). `eli-tpm`
@@ -125,7 +127,18 @@ Incoming usage event
 <details>
 <summary>High-level technical direction and reuse opinion</summary>
 
-**What exists vs. what is new** (at synthetic rev `abc1234`):
+**Where the changes fit** (high-level call graph at synthetic rev `abc1234`):
+
+```text
+UsageChargeWorker.post()          [ledger/worker.go:42 — change: lookup + conflict reload]
+  |-- calcCharge()                [ledger/calc.go:18   — existing]
+  `-- appendLedgerEntry()         [ledger/store.go:88  — change: unique (account_id, usage_event_id)]
+
+InvoicePreview.render()           [ledger/preview.go:15 — unchanged]
+  `-- calcCharge()                [ledger/calc.go:18   — existing; no ledger write]
+```
+
+**What exists vs. what is new:**
 
 - Existing: `UsageChargeWorker.post` (`ledger/worker.go:42`), the shared charge
   calculator (`ledger/calc.go:18`), and `appendLedgerEntry` (`ledger/store.go:88`).

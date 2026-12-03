@@ -231,6 +231,11 @@ enumerated unit-test matrix.
 Include these Layer 2 topics (grouped cleanly into named `<details>` blocks):
 
 5. **High-level technical direction and reuse opinion.**
+   - **High-level ASCII call graph:** one compact fenced `text` diagram
+     (following `visual-explanations`) showing real entry points, existing call
+     edges, where proposed changes live or insert (`[existing]`, `[change]`,
+     `[new]`), and any untouched boundary. Keep it at function and seam
+     level—never line-by-line loop pseudocode.
    - Concise bullets of what already exists vs. what changes, with exact entry
      points (`file:line` pointers) and mandatory invariants that reuse cannot
      waive. Do not list unit test cases or step-by-step code loops.
@@ -384,7 +389,18 @@ Incoming usage event
 <details>
 <summary>High-level technical direction and reuse opinion</summary>
 
-**What exists vs. what is new** (at synthetic rev `abc1234`):
+**Where the changes fit** (high-level call graph at synthetic rev `abc1234`):
+
+```text
+UsageChargeWorker.post()          [ledger/worker.go:42 — change: lookup + conflict reload]
+  |-- calcCharge()                [ledger/calc.go:18   — existing]
+  `-- appendLedgerEntry()         [ledger/store.go:88  — change: unique (account_id, usage_event_id)]
+
+InvoicePreview.render()           [ledger/preview.go:15 — unchanged]
+  `-- calcCharge()                [ledger/calc.go:18   — existing; no ledger write]
+```
+
+**What exists vs. what is new:**
 
 - Existing: `UsageChargeWorker.post` (`ledger/worker.go:42`), the shared charge
   calculator (`ledger/calc.go:18`), and the ledger transaction helper

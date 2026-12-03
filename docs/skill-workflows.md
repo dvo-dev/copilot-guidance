@@ -30,18 +30,13 @@ Hosts that ignore Mermaid init directives use their own diagram theme.
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"background":"#1a1b26","primaryColor":"#24283b","primaryTextColor":"#c0caf5","primaryBorderColor":"#7aa2f7","secondaryColor":"#1f2335","secondaryTextColor":"#c0caf5","secondaryBorderColor":"#bb9af7","tertiaryColor":"#16161e","tertiaryTextColor":"#c0caf5","tertiaryBorderColor":"#7dcfff","lineColor":"#7dcfff","textColor":"#c0caf5","mainBkg":"#24283b","nodeBorder":"#7aa2f7","clusterBkg":"#16161e","clusterBorder":"#565f89","defaultLinkColor":"#7dcfff","edgeLabelBackground":"#1a1b26","titleColor":"#bb9af7","fontFamily":"ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, monospace"},"flowchart":{"curve":"basis","htmlLabels":true,"nodeSpacing":30,"rankSpacing":34,"padding":10}}}%%
 flowchart TD
-    NEED(["Person: business intent<br/>or desired behavior change"])
+    NEED(["Person: noisy spec or<br/>high-level business ask"])
+    ELITPM{{"<a href='https://github.com/dvo-dev/copilot-guidance/blob/main/docs/skill-workflows/eli-tpm.md'>eli-tpm</a><br/>distill or elaborate into a layered brief<br/>(delegates visuals, reuse, and review)"}}
+    DECIDE(["Meat proxy: resolve open decisions<br/>and form implementation plan"])
 
-    subgraph SHAPE["Meat proxy: shape technical intent"]
-        VISUAL{{"<a href='https://github.com/dvo-dev/copilot-guidance/blob/main/docs/skill-workflows/visual-explanations.md'>visual-explanations</a><br/>make paths and tradeoffs readable"}}
-        REUSE{{"<a href='https://github.com/dvo-dev/copilot-guidance/blob/main/docs/skill-workflows/surgical-refactoring.md'>surgical-refactoring</a><br/>reuse existing scaffolding and contracts"}}
-        TECH("Human-readable technical intent<br/>assumptions, reuse, and open choices")
-    end
-
-    NEED --> VISUAL --> TECH
-    NEED --> REUSE --> TECH
-    TECH -.->|optional: teaching pass| WALK{{"<a href='https://github.com/dvo-dev/copilot-guidance/blob/main/docs/skill-workflows/plan-walkthrough-quiz.md'>plan-walkthrough-quiz</a>"}}
-    TECH --> APPROVE(["Person approves plan"])
+    NEED --> ELITPM --> DECIDE
+    DECIDE -.->|optional: teaching pass| WALK{{"<a href='https://github.com/dvo-dev/copilot-guidance/blob/main/docs/skill-workflows/plan-walkthrough-quiz.md'>plan-walkthrough-quiz</a>"}}
+    DECIDE --> APPROVE(["Person approves plan"])
     WALK --> APPROVE
 
     subgraph FACTORY["plan-to-pr: current automated factory"]
@@ -86,12 +81,11 @@ flowchart TD
     classDef terminal fill:#16161e,stroke:#565f89,stroke-width:1px,color:#c0caf5;
     classDef decision fill:#16161e,stroke:#7dcfff,stroke-width:1.5px,color:#c0caf5;
     classDef optional fill:#16161e,stroke:#565f89,stroke-width:1px,color:#a9b1d6,stroke-dasharray:4 3;
-    class TECH,INTAKE,BUILD,GATEA,GATEB,HANDOFF,CHOICES stage;
-    class VISUAL,REUSE,WALK,REVIEW,LOCAL,PR,DESC,FLOW,ANNOTATE,REFINE delegated;
-    class NEED,APPROVE,MERGED,RERUN,REAPPROVE human;
+    class INTAKE,BUILD,GATEA,GATEB,HANDOFF,CHOICES stage;
+    class ELITPM,WALK,REVIEW,LOCAL,PR,DESC,FLOW,ANNOTATE,REFINE delegated;
+    class NEED,DECIDE,APPROVE,MERGED,RERUN,REAPPROVE human;
     class HUMAN decision;
 
-    style SHAPE fill:#14151f,stroke:#565f89,stroke-width:1px,color:#bb9af7;
     style FACTORY fill:#16161e,stroke:#7aa2f7,stroke-width:1.5px,color:#c0caf5;
     style REVIEWPR fill:#14151f,stroke:#bb9af7,stroke-width:1px,color:#bb9af7;
 ```
@@ -159,7 +153,7 @@ does not invoke all of them.
 
 | When | Meat proxy step and purpose |
 | --- | --- |
-| Before the implementation plan | [Visual explanations](skill-workflows/visual-explanations.md) makes the intended code paths, branches, outputs, and tradeoffs visible. [Surgical refactoring](skill-workflows/surgical-refactoring.md) checks how much existing scaffolding can be reused instead of rebuilding a wheel. Together they produce technical intent that human reviewers can read, challenge, and adjust before implementation details are planned. |
+| Before the implementation plan | [Explain like I'm a technical PM (`eli-tpm`)](skill-workflows/eli-tpm.md) distills noisy specs or elaborates short business asks into a two-layer brief: a plain-STE PM opening with a concrete business walkthrough and open decisions, plus collapsed engineering direction, reuse opinion, advisory guardrail triage, and a default one-round `adversarial-review`. It delegates to [Visual explanations](skill-workflows/visual-explanations.md) (compact flows, tables, and alerts) and [Surgical refactoring](skill-workflows/surgical-refactoring.md) (reusing existing scaffolding instead of rebuilding a wheel), which can also be invoked directly. |
 | Before approval | [Plan walkthrough and quiz](skill-workflows/plan-walkthrough-quiz.md) can turn the technical intent into a code-verified teaching sequence. [Code flow walkthrough](skill-workflows/code-flow-walkthrough.md) and [Visual explanations](skill-workflows/visual-explanations.md) can fill a specific evidence gap. |
 | Draft PR communication | [Pull request descriptions](skill-workflows/pr-descriptions.md) is delegated by [Copilot review loop](skill-workflows/copilot-review-loop.md) to expose the PR's decisions, open risks, tradeoffs, and required human steps in a scan-friendly body. |
 | After the draft PR and handoff | [Code flow walkthrough](skill-workflows/code-flow-walkthrough.md) traces one real scenario through the generated code so a person can understand the implementation's intent and request adjustments in a specific segment. [Pull request annotations](skill-workflows/pr-annotations.md) exposes the behavior-changing choices and hardening concerns at changed locations. Together with the PR description, it gives the meat proxy explicit choices: accept, adjust, defer, or enforce. |

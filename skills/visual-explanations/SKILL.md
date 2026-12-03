@@ -32,7 +32,10 @@ sentence and citation. Do not turn it into a graph or table.
 
 For a pull request description, also follow
 [pr-descriptions](../pr-descriptions/SKILL.md), which sets the layout and what
-to collapse. This skill covers only the visuals in it.
+to collapse. For an issue or spec intent brief, also follow
+[eli-tpm](../eli-tpm/SKILL.md), which sets the two-layer brief layout,
+plain-language PM boundary, and collapsing rules. This skill covers only the
+visuals in them.
 
 ## Procedure
 

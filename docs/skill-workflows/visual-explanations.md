@@ -39,8 +39,10 @@ implementation or posting.
 
 For a pull request description, this skill owns the visual form only.
 [Pull request descriptions](pr-descriptions.md) owns the summary order,
-visible decisions, collapsed support, and posting boundary. Refer to that page
-instead of duplicating the PR layout here.
+visible decisions, collapsed support, and posting boundary. For an issue or
+spec intent brief, [Explain like I'm a technical PM](eli-tpm.md) owns the
+two-layer layout, plain-language PM boundary, and collapsing rules. Refer to
+those pages instead of duplicating their layouts here.
 
 ## Synthetic example
 

@@ -162,8 +162,8 @@ PR and report.
 ### 5. Local review
 
 Run [review-fix-loop](../review-fix-loop/SKILL.md) in pipeline mode. Tell it
-which path the run is on, and pass the local fix cycles and the reviewer
-effort.
+which path the run is on, and pass the contract-only Intent (plus any binding
+decisions from phase 2), the local fix cycles, and the reviewer effort.
 
 - **Full path:** one three-model simplification pass, then up to the local
   fix-cycle setting.

@@ -159,11 +159,15 @@ Otherwise:
      side effects, and telemetry. To remove a guard, name the check that
      already prevents the state. A state that only a mock can create does not
      justify the guard.
-   - **Keep** when the current structure has a real contract, such as an
-     adapter with its own error mapping; when the plan or intent requires it;
-     or when the candidate is only a style preference.
+   - **Keep** when the current structure has a real caller-visible contract,
+     such as an adapter with its own error mapping; when a binding requirement
+     (existing caller, accepted ADR, repository policy, or explicit user
+     confirmation) requires it; or when the candidate is only a style
+     preference.
    - **Needs approval** when it needs a contract or scope change that the plan
-     did not approve. Do not apply it.
+     did not approve, or when it removes or relocates an unmandated code shape
+     merely described in the plan (such as a redundant package, wrapper type,
+     or unused field). Do not apply it.
 
    Agreement is not evidence that a candidate is safe; a candidate from only
    one slot is equally eligible. For conflicting alternatives, compare their

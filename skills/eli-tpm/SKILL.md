@@ -115,20 +115,28 @@ again.
 
 Invoke [surgical-refactoring](../surgical-refactoring/SKILL.md) in read-only
 analysis mode to evaluate existing scaffolding before accepting any new
-service, endpoint, table, or framework from the spec.
+service, endpoint, table, framework, package, module, or parallel input type
+from the spec.
 
 Classify concrete small options honestly:
 
-- **Reuse, same requirements:** extends an existing branch, helper, or private
-  core and satisfies every stated requirement.
-- **Reuse, changed requirements:** materially simpler, but drops or weakens one
-  or more stated requirements. List every concession explicitly for human
-  decision.
-- **New implementation:** justified only when no existing path can meet a core
-  requirement or mandatory safety boundary.
+- **Reuse, same requirements:** extends an existing branch, helper, type, or
+  private core already in the repository at the inspected revision (cite its
+  `file:line`) and satisfies every stated requirement.
+- **Reuse, changed requirements:** extends existing code in the repository at
+  the inspected revision (cite its `file:line`) and is materially simpler, but
+  drops or weakens one or more stated requirements. List every concession
+  explicitly for human decision.
+- **New implementation:** introduces a new component rather than extending an
+  existing repo path (unmerged or closed draft PRs and unimplemented sibling
+  issues do not count as existing code); justified only when no existing path
+  can meet a core requirement or mandatory safety boundary. List any
+  requirement concessions separately.
 
 Give a clear opinion ("Start here", "Do not rebuild", or "Requires owner
-approval for concession X") backed by real `file:line` pointers.
+approval for concession X") backed by real `file:line` pointers. When grounding
+finds sibling predicates or helpers on an existing domain owner, include an
+option that extends that owner.
 
 **Never treat reuse as permission to waive mandatory controls.** Security,
 authorization, tenant-isolation, and core data-integrity invariants stay
@@ -140,8 +148,9 @@ Separate three things that noisy specs mix together:
 
 - **Core business requirements and mandatory controls** (what users or security
   policies genuinely require).
-- **Implementation prescriptions** (specific new layers, flags, or code shapes
-  suggested by the spec author).
+- **Implementation prescriptions** (specific new layers, packages, types,
+  flags, or code shapes suggested by the spec author). Route these into the §2
+  reuse opinion as candidate options, never as mandatory invariants.
 - **Speculative or optional guardrails** (defensive normalizers, dead-letter
   tables, extra caches, registries, or guards for unverified production edge
   cases).
@@ -247,7 +256,11 @@ Include these Layer 2 topics (grouped cleanly into named `<details>` blocks):
      level—never line-by-line loop pseudocode.
    - Concise bullets of what already exists vs. what changes, with exact entry
      points (`file:line` pointers) and mandatory invariants that reuse cannot
-     waive. Do not list unit test cases or step-by-step code loops.
+     waive. Express invariants as neutral behavioral, safety, or side-effect
+     contracts—never name a change-proposed package or type inside an
+     invariant (for example, state that gates must be callable from an
+     existing package without an import cycle rather than locking in a new
+     package). Do not list unit test cases or step-by-step code loops.
    - Compact **Reuse opinion** table (`Option | Class | Opinion and trade-off`)
      from step 2.
    - Short **Non-goals and proposed deferrals** bullet list distinguishing true

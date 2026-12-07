@@ -52,7 +52,7 @@ the current design. Sketch real candidate signatures and callers when useful.
 
 | Alternative | Shape to evaluate | Question |
 | --- | --- | --- |
-| Extend a local branch | Existing operation branches internally | Is this already the right owner? |
+| Extend the existing owner | Existing operation, type, or package hosts the logic | Is this already the right owner? When a proposed package creates an import cycle with an existing owner, compare colocating on that owner against isolating a leaf package, keeping package placement separate from receiver/input shape. |
 | Share a private operation, retain adapters | Adapter A/B calls a common core | Do adapters preserve genuine caller contracts? |
 | Expand an existing entry point | Return a meaningful result already computed internally | Can documented inputs/results eliminate extra helpers? |
 | Orchestrate at the boundary | Handler loads, checks, and maps the result | Is the difference truly boundary-specific? |
@@ -64,8 +64,9 @@ reachable counterexamples.
 
 A compile-time call-site migration is not itself a behavior change. When
 implementation is authorized, use a small candidate diff if needed to resolve
-uncertainty. Revisit alternatives as evidence changes. Earlier recommendations
-and model consensus are not proof; no design is the default winner.
+uncertainty. Revisit alternatives as evidence or scope changes. Earlier
+recommendations and model consensus are not proof; no design is the default
+winner.
 
 ## 3. Evaluate the whole flow, not patch size
 
@@ -200,4 +201,5 @@ change. Do not silently change instrumentation to reduce wrappers.
 | Shared preview/save parser | Prove preview performs no persistence while save retains required writes. |
 | Proposed fewer-wrapper design changes telemetry | Preserve required measurements or request explicit approval. |
 | Unsupported input offered as proof consolidation is impossible | Check public validation and documented direct-call contracts before accepting it. |
+| Pure helper shared by sibling packages that cannot import a heavy domain owner without a real cycle | Verify the real import conflict and select an isolated leaf package rather than bloating the heavy owner. |
 | Refactor-options question only | Return analysis without modifying code or running mutations. |

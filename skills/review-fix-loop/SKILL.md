@@ -160,15 +160,17 @@ Otherwise:
 3. Combine duplicate candidates, keeping their source slots. Verify each
    candidate against the code and its callers, then decide:
    - **Apply** when it keeps every caller-visible contract (results, errors,
-     side effects, and telemetry) and does not remove or relocate a code shape
-     described in the approved plan (route those to **Needs approval**). To
+     side effects, and telemetry), is not required under **Keep** below, and
+     does not remove or relocate a code shape described in the approved plan
+     (keep binding ones; route unmandated ones to **Needs approval**). To
      remove a guard, name the check that already prevents the state. A state
      that only a mock can create does not justify the guard.
    - **Keep** when the current structure has a real caller-visible contract,
-     such as an adapter with its own error mapping; when a binding requirement
-     (existing caller, accepted ADR, repository policy, or explicit user
-     confirmation) requires it; or when the candidate is only a style
-     preference.
+     such as an adapter with its own error mapping; when a behavioral
+     requirement, acceptance criterion, test requirement, or binding interface
+     in the Intent (existing caller, accepted ADR, repository policy, or
+     explicit user confirmation) requires it; or when the candidate is only a
+     style preference.
    - **Needs approval** when it needs a contract or scope change that the plan
      did not approve, or when it removes or relocates an unmandated code shape
      merely described in the plan (such as a redundant package, wrapper type,
@@ -333,7 +335,7 @@ passes."
 | --- | --- |
 | A test fails on the change before any review | Fix it first. Review only a green change. |
 | The same test fails on the base revision | Confirm it in a temporary worktree, record it as a baseline failure, and continue. |
-| One simplify slot finds a wrapper with one caller and no contract of its own; the others report no candidates | Verify and inline it, run the gate, and commit `Simplify implementation` before the first review. Agreement is not required. |
+| One simplify slot finds an implementation wrapper (not named in the approved plan) with one caller and no contract of its own; the others report no candidates | Verify and inline it, run the gate, and commit `Simplify implementation` before the first review. Agreement is not required. |
 | Two simplify slots propose the same removal | Verify it once and record one decision with both source slots. |
 | The simplify slots propose incompatible designs | Compare the alternatives against the same contracts; do not apply both or choose by vote. |
 | One simplify slot is unavailable or fails | Use the other slots' analyses and report two-model (degraded). |

@@ -165,8 +165,9 @@ PR and report.
 
 Run [review-fix-loop](../review-fix-loop/SKILL.md) in pipeline mode. Tell it
 which path the run is on, and pass the behavioral Intent extracted at Intake
-(plus any binding decisions from phase 2), the local fix cycles, and the
-reviewer effort.
+(updated with any binding decisions through the current phase, keeping only the
+later decision when one supersedes an earlier one), the local fix cycles, and
+the reviewer effort.
 
 - **Full path:** one three-model simplification pass, then up to the local
   fix-cycle setting.

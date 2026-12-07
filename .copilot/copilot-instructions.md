@@ -14,9 +14,9 @@ Apply this before you write an implementation plan for a code change that adds o
 - Do this also when the issue, the kickoff, or I name a design. A named design is an input, not a decision.
 - Search for existing entry points, operator or admin paths, engine functions, and existing domain types or packages that already do part of the job. Record each relevant one with `file:line`, its known callers, and its contract. When a proposed package creates an import cycle with an existing domain owner, evaluate colocating on that owner alongside isolating a leaf package. Do not write that no reusable path exists unless you also record the searches that you ran.
 - Put each real option in one of these classes:
-  - **Reuse, same requirements:** extends existing code in the repository (`file:line`) and meets all stated requirements.
-  - **Reuse, changed requirements:** extends existing code in the repository (`file:line`) and is materially simpler, but drops or weakens one or more stated requirements. List each change.
-  - **New implementation:** does not extend an existing path (unmerged drafts and sibling issue proposals do not count as existing code); state the requirement or risk that no existing path can meet, and list any requirement concessions separately.
+  - **Reuse, same requirements:** uses as-is or extends existing code in the repository (`file:line`) and meets all stated requirements.
+  - **Reuse, changed requirements:** uses as-is or extends existing code in the repository (`file:line`) and is materially simpler, but drops or weakens one or more stated requirements. List each change.
+  - **New implementation:** does not use or extend an existing path (unmerged drafts and sibling issue proposals do not count as existing code); state the requirement or risk that no existing path can meet, and list any requirement concessions separately.
 - Classify with care:
   - A requirement limits behavior, not code. A change to shared code that keeps the protected behavior is a risk to test, not a requirement change.
   - A gap that a small change can close, such as a branch, a flag check, or a guard, is part of the reuse option. It is not a reason to reject the option.
@@ -31,7 +31,7 @@ Apply this before you write an implementation plan for a code change that adds o
 Searched: <queries and paths>
 | Option | Class | Evidence (`file:line`) | Requirement changes | Callers, retries, auth, recovery | Cost |
 Recommendation: <option>, because <reason>.
-Decision needed: <each "reuse, changed requirements" option and its changes, or none>.
+Decision needed: <each option with requirement changes or concessions and its changes, or none>.
 ```
 
 ## Pull request descriptions

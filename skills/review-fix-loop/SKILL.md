@@ -30,8 +30,12 @@ Fixes must stay within the scope the user or plan approved.
 
 - **Change:** the current branch compared with its merge base on the pull
   request base or the default branch.
-- **Intent (optional):** the plan's goal, acceptance criteria, and non-goals.
-  These are passed to the reviewers.
+- **Intent (optional):** the behavioral goal, acceptance criteria, non-goals,
+  test requirements, and binding interfaces (excluding unmandated package,
+  file, or DTO shapes chosen by the plan), matching
+  [adversarial-review](../adversarial-review/SKILL.md#inputs-and-scope).
+  These are passed to the simplification and review slots; the parent keeps
+  the full approved plan for approval decisions.
 - **Mode:**
   - **Pipeline:** [plan-to-pr](../plan-to-pr/SKILL.md) called it and supplies
     the run directory and ledger.
@@ -155,10 +159,11 @@ Otherwise:
    `simplify no change`.
 3. Combine duplicate candidates, keeping their source slots. Verify each
    candidate against the code and its callers, then decide:
-   - **Apply** when it keeps every caller-visible contract: results, errors,
-     side effects, and telemetry. To remove a guard, name the check that
-     already prevents the state. A state that only a mock can create does not
-     justify the guard.
+   - **Apply** when it keeps every caller-visible contract (results, errors,
+     side effects, and telemetry) and does not remove or relocate a code shape
+     described in the approved plan (route those to **Needs approval**). To
+     remove a guard, name the check that already prevents the state. A state
+     that only a mock can create does not justify the guard.
    - **Keep** when the current structure has a real caller-visible contract,
      such as an adapter with its own error mapping; when a binding requirement
      (existing caller, accepted ADR, repository policy, or explicit user

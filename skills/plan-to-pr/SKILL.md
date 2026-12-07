@@ -102,9 +102,11 @@ mkdir -p "$(dirname "$lock")" && mkdir "$lock" &&
 
 ### 1. Intake
 
-1. Locate the approved plan and extract its goal, acceptance criteria,
-   non-goals, test plan, and todos. If the acceptance criteria are missing,
-   infer testable ones from the plan and record them as inferred.
+1. Locate the approved plan and extract its behavioral goal, acceptance
+   criteria, non-goals, test plan, binding interfaces, and todos—keeping
+   behavioral Intent separate from unmandated package, file, or DTO shapes
+   chosen by the plan. If the acceptance criteria are missing, infer testable
+   ones from the plan and record them as inferred.
 2. Classify the path, with a stated reason:
    - **Light:** every changed path is documentation, comments, or other
      non-executable text, or the change is a verified mechanical rename or
@@ -162,8 +164,9 @@ PR and report.
 ### 5. Local review
 
 Run [review-fix-loop](../review-fix-loop/SKILL.md) in pipeline mode. Tell it
-which path the run is on, and pass the contract-only Intent (plus any binding
-decisions from phase 2), the local fix cycles, and the reviewer effort.
+which path the run is on, and pass the behavioral Intent extracted at Intake
+(plus any binding decisions from phase 2), the local fix cycles, and the
+reviewer effort.
 
 - **Full path:** one three-model simplification pass, then up to the local
   fix-cycle setting.

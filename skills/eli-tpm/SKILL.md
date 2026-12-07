@@ -120,18 +120,18 @@ from the spec.
 
 Classify concrete small options honestly:
 
-- **Reuse, same requirements:** extends an existing branch, helper, type, or
-  private core already in the repository at the inspected revision (cite its
-  `file:line`) and satisfies every stated requirement.
-- **Reuse, changed requirements:** extends existing code in the repository at
-  the inspected revision (cite its `file:line`) and is materially simpler, but
-  drops or weakens one or more stated requirements. List every concession
-  explicitly for human decision.
-- **New implementation:** introduces a new component rather than extending an
-  existing repo path (unmerged or closed draft PRs and unimplemented sibling
-  issues do not count as existing code); justified only when no existing path
-  can meet a core requirement or mandatory safety boundary. List any
-  requirement concessions separately.
+- **Reuse, same requirements:** uses as-is or extends an existing branch,
+  helper, type, or private core already in the repository at the inspected
+  revision (cite its `file:line`) and satisfies every stated requirement.
+- **Reuse, changed requirements:** uses as-is or extends existing code in the
+  repository at the inspected revision (cite its `file:line`) and is materially
+  simpler, but drops or weakens one or more stated requirements. List every
+  concession explicitly for human decision.
+- **New implementation:** introduces a new component rather than using or
+  extending an existing repo path (unmerged or closed draft PRs and
+  unimplemented sibling issues do not count as existing code); justified only
+  when no existing path can meet a core requirement or mandatory safety
+  boundary. List any requirement concessions separately.
 
 Give a clear opinion ("Start here", "Do not rebuild", or "Requires owner
 approval for concession X") backed by real `file:line` pointers. When grounding
@@ -235,9 +235,10 @@ enumerated unit-test matrix, or step-by-step release runbook.
   back-to-back, and keep top-level alerts free of `file:line` paths.
 - **Proposed deferrals vs. Out of scope:** Never declare an explicit spec
   requirement "Out of scope" as settled fact while also asking in Open
-  decisions whether to defer it. List it in Open decisions as a proposed scope
-  cut (`Reuse, changed requirements`), and label it *proposed deferral pending
-  owner approval* in Layer 2.
+  decisions whether to defer it. Keep the option's step 2 class unchanged,
+  list the deferral in Open decisions as a proposed scope cut (a requirement
+  concession), and label it *proposed deferral pending owner approval* in
+  Layer 2.
 - **Rollout dependencies, not deploy runbooks:** When external sequencing or
   rollout prerequisites matter, list them in **at most 3 to 5 short bullets**
   naming the dependency or deploy-safety invariant (for example, preserving

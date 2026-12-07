@@ -43,12 +43,13 @@ separate request decides what to fix.
   - `findings`: a batch of external review findings plus the change range. Use
     each finding's original text only, never replies from the author or an
     agent.
-- **Intent (optional):** behavioral requirements, acceptance criteria,
-  non-goals, and binding interfaces (required by existing callers, accepted
-  ADRs, repository policy, or explicit user confirmation), quoted verbatim from
-  the user request or issue—not unmandated package, file, or DTO shapes chosen
-  by the plan itself. When a later decision supersedes an earlier one, quote
-  only the later one.
+- **Intent (optional):** behavioral requirements, acceptance criteria
+  (labeling any inferred ones), non-goals, test requirements, and binding
+  interfaces (from existing callers, accepted ADRs, repository policy, or
+  explicit user confirmation), quoted from the user request, issue, approved
+  plan's behavioral sections, or decision log—excluding unmandated package,
+  file, or DTO shapes chosen by the plan itself. When a later decision
+  supersedes an earlier one, quote only the later one.
 - **Round, ID prefix, and run directory:** supplied by the calling loop. For a
   standalone run, use round 1, prefix `R`, and
   `adversarial-review/<timestamp>/` in the host's session artifact directory.

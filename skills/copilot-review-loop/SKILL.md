@@ -79,12 +79,12 @@ Two checks recur in the steps below:
 | Reviewer effort | `high`, `xhigh`, or `max`, passed to adversarial-review for triage | `xhigh` |
 
 Resolve them as [adversarial-review](../adversarial-review/SKILL.md#settings)
-describes; in pipeline runs, plan-to-pr passes them. Record them in `state.md`,
-and in the PR body when this run opens the PR. A reused PR's body is not
-edited, so the summary comment carries them. With N fix cycles, the loop waits
-for and triages at most N reviews. After fix cycle N is pushed, it requests
-one more review of the final revision but does not wait for it, because no fix
-cycle is left to act on it.
+describes; in pipeline runs, plan-to-pr passes them. Record them in `state.md`
+for the author and for resuming runs; do not put reviewer models, effort
+settings, or fix-cycle caps in the PR body or the summary comment. With N fix
+cycles, the loop waits for and triages at most N reviews. After fix cycle N is
+pushed, it requests one more review of the final revision but does not wait
+for it, because no fix cycle is left to act on it.
 
 ## 1. Preconditions
 
@@ -127,11 +127,15 @@ Write the PR body in a plain, concise voice, with the layout of
 - The summary, and what changed and why.
 - **Needs human judgment**: valid findings the local loop left unfixed and
   escalations, from plan-to-pr or the shared ledger, blockers (P0, P1) first.
-- Testing: the commands run and their results.
-- A local review summary: reviews, fix cycles, and counts.
-- How it was produced: the pipeline, reviewer models, and the settings:
-  reviewer effort, Copilot review effort, and fix cycles.
+- **Testing**: what behaviors, edge cases, and boundary invariants are
+  verified, plus any verification gaps (omit routine CLI commands unless the
+  PR template asks for them).
 - The hidden marker `<!-- copilot-review-loop -->`, last.
+
+Omit agent pipeline details, reviewer models, effort or fix-cycle settings,
+and local review-loop play-by-play from the PR body; open or decided review
+items go in the decision tables, and settings stay in `state.md` and
+`plan-to-pr`'s chat handoff.
 
 After opening the PR, post questions for named people as one comment, as
 pr-descriptions describes, marked `<!-- copilot-review-loop:questions run=<run ID> -->`.

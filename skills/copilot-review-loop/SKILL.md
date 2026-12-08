@@ -127,9 +127,10 @@ Write the PR body in a plain, concise voice, with the layout of
 - The summary, and what changed and why.
 - **Needs human judgment**: valid findings the local loop left unfixed and
   escalations, from plan-to-pr or the shared ledger, blockers (P0, P1) first.
-- **Testing**: what behaviors, edge cases, and boundary invariants are
-  verified, plus any verification gaps (omit routine CLI commands unless the
-  PR template asks for them).
+- **Testing**: top-level testing categories run (list unit tests on one line
+  without expounding on individual cases, plus integration/CI or manual
+  checks) and what was not tested (omit routine CLI commands unless the PR
+  template asks for them).
 - The hidden marker `<!-- copilot-review-loop -->`, last.
 
 Omit agent pipeline details, reviewer models, effort or fix-cycle settings,

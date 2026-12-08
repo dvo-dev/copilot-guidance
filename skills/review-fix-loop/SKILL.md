@@ -107,8 +107,10 @@ changed areas first, then the full unit suite.
   calls, are allowed.
 - **Checks integrity:** never weaken, skip, or delete tests. Never mark tests as
   expected failures, lower thresholds, disable lint rules, or edit CI
-  configuration to get green. The only exception is a test that the simplify
-  pass (step 3) removes together with the construct it tests.
+  configuration to get green. The only exception is a test added on this branch
+  solely for a construct that the simplify pass (step 3) or fix-cycle
+  backtracking (step 6) removes together with that construct; tests from the
+  base revision stay unchanged.
 - If the gate cannot be made green, stop and report.
 
 ## 3. Simplify once
@@ -139,7 +141,12 @@ Otherwise:
    - invoke [surgical-refactoring](../surgical-refactoring/SKILL.md) for
      analysis only, and no other skills or subagents;
    - stay read-only: no file edits, git state changes, builds, or tests;
-   - consider only code that this change adds or modifies;
+   - consider only code that this change adds or modifies, except to propose
+     extracting a small shared private helper with an adjacent sibling function
+     in the same package when the change duplicates its logic (keeping the
+     sibling's caller-visible behavior identical);
+   - propose simplifications only: never propose new guards, locks, retries,
+     goroutines, or defensive hardening (defects belong in the review round);
    - return each candidate's location, the concept, branch, layer, option, or
      duplicate it removes, the smaller design, and the contracts it keeps;
    - also list current structure that has a real reason to stay.
@@ -227,13 +234,22 @@ first:
    tightly coupled consequence of the fix, such as a gap that the fix makes
    reachable, may be fixed in the same cycle; record it in the ledger under
    that finding.
-3. Check the fix once for added complexity. Ask: "Did this fix add a concept,
-   branch, layer, or policy that the established defect did not require?"
-   Compare it with the diff and its callers. Remove only what is unnecessary
-   and in scope. Keep behavior the same, including edge inputs, errors, and
-   side effects. If removal would change a caller-visible contract, keep the
-   fix and note the concern in the ledger. Record the answer under the
-   finding. This is a single check, not a new review or loop.
+3. Check the fix once for added complexity and hardening cascades. Ask:
+   - "Did this fix add a concept, branch, layer, or policy that the established
+     defect did not require?"
+   - "Does this finding expose a secondary flaw inside hardening added earlier
+     on this branch (such as a lock, background goroutine, custom timeout or
+     budget wrapper, or cache-eviction step) whose fix would stack more
+     concurrency, locking, goroutine, or key-schema machinery?"
+   If yes to the second question, do not stack another layer automatically:
+   first check whether removing or simplifying that earlier hardening (together
+   with tests added solely for it on this branch) keeps every approved
+   requirement intact; if removing it conflicts with the approved plan or
+   leaves a reviewer-rated P0/P1 risk unresolved, escalate instead of expanding
+   scope. Otherwise remove only what is unnecessary and in scope, keeping
+   caller-visible behavior the same (including edge inputs, errors, and side
+   effects), and note any kept concern in the ledger. Record the answer under
+   the finding. This is a single check, not a new review or loop.
 4. Run the targeted tests.
 
 Then:
@@ -249,7 +265,10 @@ Then:
 
 Escalate instead of spending another cycle when:
 
-- a finding still recurs after a second fix; or
+- a finding still recurs after a second fix;
+- closing the finding requires new unapproved infrastructure or concurrency
+  machinery (such as distributed locks, new key schemas, or background
+  goroutines) or stacking another layer onto speculative hardening; or
 - the fix would change scope or behavior that the plan did not approve.
 
 ## 7. Report
@@ -339,6 +358,7 @@ passes."
 | The last allowed fix cycle is done, such as the second with fix cycles set to 2 | Run the confirmation review, adjudicate it, report its fix items as valid but not fixed, and stop. |
 | "Review and fix this with 1 cycle at max" | Use 1 fix cycle and reviewer effort `max` without asking, for at most 2 reviews. |
 | A fix for a missing null check also adds a new helper class and a config option | Fail the complexity check. Remove the helper and option, keep the check, rerun the targeted tests, and record it. |
+| Round 2 finds a lease-expiry race in a TTL lock or background goroutine added in cycle 1 and proposes hash-tagged atomic fencing | Backtrack instead of stacking: check whether removing the unapproved lock or goroutine (and tests added solely for it on this branch) keeps approved requirements intact, or escalate the trade-off. |
 | Reviewers show the design cannot meet the requirement | Escalate it as an approach-level problem and stop. |
 | A pipeline run finds an unrelated untracked file | Stop and ask. Never commit it. |
 | The session is reopened after the machine slept during fix cycle 2, with two edited files listed in `In flight` | Keep the edits, check each of the cycle's findings and finish any not yet fixed, then run the gate, commit cycle 2, record it, and continue with a fresh review. |

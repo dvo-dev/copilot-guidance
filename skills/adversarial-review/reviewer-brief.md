@@ -80,6 +80,17 @@ A production incident is not required. Credible security, data-integrity,
 concurrency, and dependency-failure paths stay in scope even when they are
 rare.
 
+Weigh rare paths against their operational profile, recovery, and fix cost.
+Keep rare paths that cause silent corruption, security holes, permanent
+double-charges, or broken hot-path invariants, especially when a small local
+fix closes them. Do not inflate rare compound timing or contention edges on
+low-volume manual/admin paths or temporary migration modes into P1 findings
+when ordinary retries converge absolute state or existing failure handling
+already bounds the impact, and closing the edge requires adding or expanding
+infrastructure or concurrency machinery (such as distributed locks, lock
+retention states, new key schemas, background goroutines, custom transaction
+fencing, or blackout windows).
+
 Do not report:
 
 - style, formatting, or naming preferences;
@@ -89,6 +100,10 @@ Do not report:
 - speculative problems that depend on inputs you cannot show are reachable;
 - guards, configurability, or abstractions for future callers or needs that
   the change does not have;
+- disproportionate hardening (adding or expanding locks, key schemas,
+  background goroutines, fencing, or blackout windows) for rare compound or
+  contention edges on low-volume manual/admin or temporary paths when retries
+  converge or a clearer error message suffices;
 - a missing test on its own, unless the repository's instructions or an
   explicit Intent requirement require that test; report the defect that the
   test would catch instead;
@@ -105,7 +120,13 @@ Report flaws, contradictions, risks, missing requirements, and infeasible
 steps, each with a concrete scenario of what happens and what goes wrong. Use
 a scenario that the target's stated requirements allow.>
 <Findings mode only (delete in other modes): Judge each listed finding on its
-own merits. A finding can be valid but not worth addressing. Return exactly one
+own merits. A finding can be `valid` (technically reachable) yet
+`worth_addressing: false` when its operational impact is low (such as a rare
+timing or contention edge on a low-volume manual/admin or temporary path where
+retries converge) and the proposed fix adds or expands disproportionate
+concurrency or storage machinery — or when removing the speculative hardening
+that created the edge, or clarifying an error message without new locking
+state, is simpler than stacking more machinery on it. Return exactly one
 assessment per input ID, using `uncertain` when the evidence is thin; the 0.5
 confidence floor below applies only to additional findings. Report additional
 problems only if they are P0 or P1.>
@@ -128,8 +149,9 @@ not pad.
 
 For each finding, `trigger` names the entry point and preconditions, `impact`
 names the actual consequence, and `suggested_fix` is the smallest change that
-keeps the existing contracts. Do not propose a new layer, option, or
-framework when a local fix is enough.
+keeps the existing contracts. Do not propose a new layer, lock, lock-retention
+state, background goroutine, key schema, option, or framework when a local
+fix, clearer error message, or removing speculative hardening is enough.
 
 ## Output
 

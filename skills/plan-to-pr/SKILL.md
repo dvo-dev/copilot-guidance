@@ -137,7 +137,11 @@ reviewer effort, with the plan text inlined in the packet and finding IDs
 - **Escalations,** such as an ambiguous requirement or a product decision:
   stop and ask before implementing.
 - **An approach-level problem or a scope change:** stop and ask the user.
-  Changing the plan needs their approval.
+  Changing the plan needs their approval. Adding unapproved infrastructure,
+  storage or key schemas, concurrency primitives (such as distributed locks or
+  background goroutines), or operational blackout windows is a scope change,
+  never an in-scope clarification; stop and ask the user (or defer when low
+  priority and no reviewer rated it P0 or P1).
 - **Review failure:** stop and report.
 
 ### 3. Implement
@@ -253,6 +257,7 @@ webhook sender", which has 4 todos.
 | A fleet worker receives one todo from an approved plan | Do not start. The coordinating session runs the pipeline once. |
 | The plan only edits documentation | Take the light path: no plan review, no simplification pass, one local review, and one Copilot review unless findings need more. |
 | The plan review says the approach cannot meet a requirement | Stop and ask before writing code. |
+| Plan review flags a rare P1 race and proposes a distributed lock, new key schema, or blackout window not in the approved plan | Treat it as a scope change and stop to ask the user before implementing; never fold unapproved infrastructure into the plan silently. |
 | The plan has no acceptance criteria | Infer testable ones, record them as inferred, and continue. |
 | Gate A stays red on a failure that the change caused | Stop with no PR and report. |
 | The local loop leaves a valid P1 at the cap | Continue. List it first under Needs human judgment in the PR body. |

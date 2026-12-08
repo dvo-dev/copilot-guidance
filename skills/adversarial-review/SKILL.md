@@ -227,15 +227,26 @@ evidence.
    established and whether a fix is worth it now. Weigh the smallest fix that
    keeps the contracts against what it adds: branches, state, layers, places
    that hold policy, and review effort for humans.
-   - **fix:** established, in scope, and worth changing now.
+   - **fix:** established, in scope, and worth changing now. Never classify as
+     `fix` when closing the finding requires new or expanded infrastructure or
+     concurrency machinery that the approved plan did not authorize (such as
+     distributed locks, lock-retention states, new storage or key schemas,
+     background goroutines, custom transaction fencing, or blackout windows);
+     either backtrack by removing or simplifying earlier speculative hardening
+     that created the edge, `defer` (when no reviewer rated it P0/P1), or
+     `escalate`.
    - **reject:** disproved, or not established after a scoped check of the
      trigger. Record which one, and cite the code (`path:line`) or fact. Not
      established does not mean impossible.
    - **defer:** valid but low value or out of scope. Record a follow-up only
      when a real condition would make it worth doing.
    - **escalate:** needs human judgment, such as a product or approach
-     decision, an ambiguous requirement, or a consequential risk that cannot
-     be verified. Name the missing fact or decision.
+     decision, an ambiguous requirement, a consequential risk that cannot be
+     verified, or a reviewer-rated P0/P1 finding whose fix would require
+     disproportionate or unapproved infrastructure or concurrency machinery.
+     Name the missing fact, decision, or trade-off (such as accepting a
+     retry-convergent residual risk, removing speculative hardening, or
+     approving the added machinery).
 5. **Guard against bias.**
    - Agreement between slots can move a finding earlier in your checks. It is
      not proof, and it does not raise severity. A finding from one slot is not
@@ -251,7 +262,9 @@ evidence.
      finding relies on. These rules use the highest rating from you or any
      reviewer, not only your own.
      - **P0 or P1:** reject only if the validator refutes the finding. If it
-       upholds the finding or is uncertain, classify it as fix or escalate.
+       upholds the finding or is uncertain, classify it as fix or escalate —
+       choose `escalate` (never silent `fix`) when closing it requires
+       disproportionate or unapproved infrastructure or concurrency machinery.
        When uncertain, name the missing fact.
      - **P2:** if the validator refutes the finding, reject it. If it upholds
        the finding, the finding is valid; still decide whether it is worth
@@ -350,6 +363,8 @@ C: incorrect."
 | A reviewer rated a finding P1, the parent rates it P2, and the validator is uncertain | The reviewer's P1 counts. Fix or escalate; do not reject it. |
 | A finding asks for a missing test, and no wrong behavior, repository test rule, or Intent test requirement is named | Reject as not established. A missing test alone is not a defect. |
 | A valid finding needs a new option or layer, and the only caller does not need it | Defer, or fix it locally if a small fix keeps the contract. Do not add the layer. |
+| A reviewer rates a rare contention edge on a manual admin RPC as P1 and proposes a distributed lock and new key schema not in the approved plan | Do not silently fix by adding unapproved infrastructure. Escalate with the trade-off (accept retry-convergent residual risk vs. approve locking), or apply a small local fix if one closes it. |
+| A finding exposes a secondary race inside newly added speculative hardening (such as a background write goroutine or TTL lock) and proposes stacking atomic fencing on top | Do not stack more machinery automatically. Prefer simplifying or removing the speculative hardening if approved requirements allow, or escalate the trade-off. |
 | `HEAD`, the status, or the content fingerprint changed while the reviewers ran | Discard the round and run it once more. Stop and report if it happens again. |
 | The host has no OpenAI model available | Run slots A and C, label the round two-model (degraded), and report the missing slot B. |
 | The host has only Anthropic models | Run slot A alone, label the round single-model (degraded), and report the missing slots B and C. |

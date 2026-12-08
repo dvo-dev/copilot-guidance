@@ -149,8 +149,10 @@ Separate three things that noisy specs mix together:
 - **Core business requirements and mandatory controls** (what users or security
   policies genuinely require).
 - **Implementation prescriptions** (specific new layers, packages, types,
-  flags, or code shapes suggested by the spec author). Route these into the §2
-  reuse opinion as candidate options, never as mandatory invariants.
+  flags, or code shapes suggested by the spec author). Route unmandated
+  prescriptions into the §2 reuse opinion as candidate options, never as
+  mandatory invariants; preserve binding interfaces required by existing
+  callers, accepted ADRs, repository policy, or explicit user confirmation.
 - **Speculative or optional guardrails** (defensive normalizers, dead-letter
   tables, extra caches, registries, or guards for unverified production edge
   cases).
@@ -258,10 +260,13 @@ Include these Layer 2 topics (grouped cleanly into named `<details>` blocks):
    - Concise bullets of what already exists vs. what changes, with exact entry
      points (`file:line` pointers) and mandatory invariants that reuse cannot
      waive. Express invariants as neutral behavioral, safety, or side-effect
-     contracts—never name a change-proposed package or type inside an
-     invariant (for example, state that gates must be callable from an
+     contracts—never name an unmandated change-proposed package or type inside
+     an invariant (for example, state that gates must be callable from an
      existing package without an import cycle rather than locking in a new
-     package). Do not list unit test cases or step-by-step code loops.
+     package), except where a public interface is binding under existing
+     callers, an accepted ADR, repository policy, or explicit user
+     confirmation (cite that source). Do not list unit test cases or
+     step-by-step code loops.
    - Compact **Reuse opinion** table (`Option | Class | Opinion and trade-off`)
      from step 2.
    - Short **Non-goals and proposed deferrals** bullet list distinguishing true

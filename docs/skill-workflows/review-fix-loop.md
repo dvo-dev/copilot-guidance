@@ -50,7 +50,11 @@ flowchart TD
 ```
 
 Every fix is followed by a fresh review. The simplification pass runs once,
-before the initial adversarial review, using the same three reviewer slots.
+before the initial adversarial review, using the same three reviewer slots. Fix
+cycles keep changes lean by filtering impractical or unrelated-caller hardening
+into opt-in choices, backtracking when a finding exposes a secondary flaw in
+earlier branch hardening, and removing earlier branch workarounds superseded by
+a later fix.
 
 ## Delegated skill flows
 

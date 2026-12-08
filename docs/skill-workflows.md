@@ -99,7 +99,11 @@ the branches and fix cycles used inside those calls.
 
 Interactive runs can ask for a decision. Autopilot can record and continue with
 small choices that stay inside the approved plan. A required scope or policy
-change still stops or is reported, because it needs new approval.
+change still stops or is reported, because it needs new approval. Review and
+fix loops distill noisy or impractical hardening (such as unapproved locks,
+background goroutines, error taxonomies, or shared-utility timeout changes for
+unrelated callers) out of automatic fixes and surface them as opt-in choices at
+handoff.
 
 ## What each phase produces
 
@@ -112,7 +116,7 @@ change still stops or is reported, because it needs new approval.
 | 5. Local review | Call boundary and returned loop result | Delegate to [Review-fix loop](skill-workflows/review-fix-loop.md) |
 | 6. Gate B | Go, stop, or a list of valid leftovers and escalations passed to the PR | [`plan-to-pr` source](../skills/plan-to-pr/SKILL.md#6-gate-b) |
 | 7. Draft PR review | Call boundary and returned draft-PR result | Delegate to [Copilot review loop](skill-workflows/copilot-review-loop.md) |
-| 8. Handoff | PR link, phase status, unresolved decisions, settings, usage counts, and run directory | [`plan-to-pr` source](../skills/plan-to-pr/SKILL.md#8-handoff) |
+| 8. Handoff | PR link, phase status, unresolved decisions, opt-in hardening table, post-Simplify diff stat, settings, usage counts, and run directory | [`plan-to-pr` source](../skills/plan-to-pr/SKILL.md#8-handoff) |
 
 ## Synthetic factory handoff
 

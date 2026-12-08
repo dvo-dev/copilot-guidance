@@ -58,7 +58,10 @@ flowchart TD
 ```
 
 The loop stops for a person review, another push, a no-longer-draft PR, a head
-conflict, or a request failure. It never marks the PR ready or merges it.
+conflict, or a request failure. It never marks the PR ready or merges it. PR
+fix cycles apply the same lean-by-default rules: they filter impractical or
+unrelated-caller hardening into opt-in deferrals or escalations and remove
+earlier branch workarounds superseded by a new fix.
 
 ## Delegated skill flows
 

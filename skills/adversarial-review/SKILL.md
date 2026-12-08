@@ -40,9 +40,9 @@ separate request decides what to fix.
   - `topic`: a plan, design, approach question, or named files. If the target
     lives in agent or session state, such as a host plan file, put its text in
     the packet verbatim instead of a path.
-  - `findings`: a batch of external review findings plus the change range. Use
-    each finding's original text only, never replies from the author or an
-    agent.
+  - `findings`: a batch of external review findings plus the change range or
+    an inline document (such as an ADR or RFC). Use each finding's original
+    text only, never replies from the author or an agent.
 - **Intent (optional):** behavioral requirements, acceptance criteria
   (labeling any inferred ones), non-goals, test requirements, and binding
   interfaces (from existing callers, accepted ADRs, repository policy, or
@@ -231,26 +231,37 @@ evidence.
    established and whether a fix is worth it now. Weigh the smallest fix that
    keeps the contracts against what it adds: branches, state, layers, places
    that hold policy, and review effort for humans.
-   - **fix:** established, in scope, and worth changing now. Never classify as
-     `fix` when closing the finding requires new or expanded infrastructure or
-     concurrency machinery that the approved plan did not authorize (such as
-     distributed locks, lock-retention states, new storage or key schemas,
-     background goroutines, custom transaction fencing, or blackout windows);
-     either backtrack by removing or simplifying earlier speculative hardening
-     that created the edge, `defer` (when no reviewer rated it P0/P1), or
-     `escalate`.
+   - **fix:** established, in scope, and worth changing now — including
+     broken stated contracts, security or tenant-isolation gaps, silent
+     corruption, hot-path bugs, and small scoped or additive helpers in
+     shared packages that leave unrelated callers unchanged. Never classify
+     as `fix` when closing the finding requires new or expanded
+     infrastructure or concurrency machinery that the approved plan did not
+     authorize (such as distributed locks, lock-retention states, new storage
+     or key schemas, background goroutines, custom transaction fencing, or
+     blackout windows), altering runtime timeouts, retries, or global state
+     for unrelated existing callers in shared utilities, or adding
+     cross-package deadline-margin frameworks or multi-branch error
+     taxonomies beyond the stated contract; either backtrack by removing or
+     simplifying earlier speculative hardening that created the edge, `defer`
+     (when no reviewer rated it P0/P1), or `escalate` as optional hardening
+     for human opt-in.
    - **reject:** disproved, or not established after a scoped check of the
      trigger. Record which one, and cite the code (`path:line`) or fact. Not
      established does not mean impossible.
-   - **defer:** valid but low value or out of scope. Record a follow-up only
-     when a real condition would make it worth doing.
+   - **defer:** valid but low value or out of scope (including optional
+     hardening with no reviewer P0/P1). Record a follow-up only when a real
+     condition would make it worth doing; for intentionally skipped optional
+     hardening, note the edge case, cost or blast radius, and what the lean
+     change does today so the caller can list it for human opt-in.
    - **escalate:** needs human judgment, such as a product or approach
      decision, an ambiguous requirement, a consequential risk that cannot be
      verified, or a reviewer-rated P0/P1 finding whose fix would require
-     disproportionate or unapproved infrastructure or concurrency machinery.
-     Name the missing fact, decision, or trade-off (such as accepting a
-     retry-convergent residual risk, removing speculative hardening, or
-     approving the added machinery).
+     disproportionate or unapproved hardening, or altering unrelated existing
+     callers' runtime behavior in shared utilities. Name the missing fact,
+     decision, or trade-off (such as accepting a retry-convergent residual
+     risk, removing speculative hardening, or opting into the added
+     machinery).
 5. **Guard against bias.**
    - Agreement between slots can move a finding earlier in your checks. It is
      not proof, and it does not raise severity. A finding from one slot is not
@@ -268,7 +279,8 @@ evidence.
      - **P0 or P1:** reject only if the validator refutes the finding. If it
        upholds the finding or is uncertain, classify it as fix or escalate —
        choose `escalate` (never silent `fix`) when closing it requires
-       disproportionate or unapproved infrastructure or concurrency machinery.
+       disproportionate or unapproved hardening, or altering unrelated
+       existing callers' runtime behavior in shared utilities.
        When uncertain, name the missing fact.
      - **P2:** if the validator refutes the finding, reject it. If it upholds
        the finding, the finding is valid; still decide whether it is worth
@@ -369,6 +381,9 @@ C: incorrect."
 | A valid finding needs a new option or layer, and the only caller does not need it | Defer, or fix it locally if a small fix keeps the contract. Do not add the layer. |
 | A reviewer rates a rare contention edge on a manual admin RPC as P1 and proposes a distributed lock and new key schema not in the approved plan | Do not silently fix by adding unapproved infrastructure. Escalate with the trade-off (accept retry-convergent residual risk vs. approve locking), or apply a small local fix if one closes it. |
 | A finding exposes a secondary race inside newly added speculative hardening (such as a background write goroutine or TTL lock) and proposes stacking atomic fencing on top | Do not stack more machinery automatically. Prefer simplifying or removing the speculative hardening if approved requirements allow, or escalate the trade-off. |
+| A finding proposes shortening a shared exception reporter's timeout across all service endpoints to preserve a response margin on one manual admin RPC | Do not silently alter unrelated callers' runtime behavior in shared utilities. Defer (P2/P3) or escalate (P0/P1) as optional hardening with its blast radius. |
+| A finding identifies a stale-cache race or shorter transport timeout on a new RPC, and fixing it needs a small additive helper or RPC-scoped route in a shared package without changing existing callers | Fix it normally. Scoped or additive changes that preserve existing callers' behavior are in scope. |
+| The user asks to adjudicate three reviewer hardening suggestions on an ADR with no code diff yet | Run `findings` mode with the ADR inlined under `Document:` in the Target block and adjudicate each suggestion with the same proportionality and blast-radius rules. |
 | `HEAD`, the status, or the content fingerprint changed while the reviewers ran | Discard the round and run it once more. Stop and report if it happens again. |
 | The host has no OpenAI model available | Run slots A and C, label the round two-model (degraded), and report the missing slot B. |
 | The host has only Anthropic models | Run slot A alone, label the round single-model (degraded), and report the missing slots B and C. |

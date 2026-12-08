@@ -86,14 +86,19 @@ rare.
 
 Weigh rare paths against their operational profile, recovery, and fix cost.
 Keep rare paths that cause silent corruption, security holes, permanent
-double-charges, or broken hot-path invariants, especially when a small local
-fix closes them. Do not inflate rare compound timing or contention edges on
+double-charges, broken stated contracts (such as a shorter transport timeout
+cutting off a longer RPC contract), or broken hot-path invariants, especially
+when a small local or scoped additive fix closes them without changing
+unrelated callers. Do not inflate rare compound timing or contention edges on
 low-volume manual/admin paths or temporary migration modes into P1 findings
 when ordinary retries converge absolute state or existing failure handling
 already bounds the impact, and closing the edge requires adding or expanding
 infrastructure or concurrency machinery (such as distributed locks, lock
 retention states, new key schemas, background goroutines, custom transaction
-fencing, or blackout windows).
+fencing, or blackout windows), altering runtime timeouts, retries, or global
+state for unrelated existing callers in shared utilities, or adding
+cross-package deadline-margin frameworks, process-wide cache refreshers, or
+multi-branch error taxonomies beyond the stated contract.
 
 Do not report:
 
@@ -105,9 +110,12 @@ Do not report:
 - guards, configurability, or abstractions for future callers or needs that
   the change does not have;
 - disproportionate hardening (adding or expanding locks, key schemas,
-  background goroutines, fencing, or blackout windows) for rare compound or
-  contention edges on low-volume manual/admin or temporary paths when retries
-  converge or a clearer error message suffices;
+  background goroutines, fencing, blackout windows, cross-package
+  deadline-margin frameworks, multi-branch error taxonomies beyond Intent, or
+  changes to shared-utility timeouts, retries, or global state affecting
+  unrelated callers) for rare compound or contention edges on low-volume
+  manual/admin or temporary paths when retries converge, existing per-call
+  timeouts suffice, or one conservative error message suffices;
 - a missing test on its own, unless the repository's instructions or an
   explicit Intent requirement require that test; report the defect that the
   test would catch instead;
@@ -127,13 +135,16 @@ a scenario that the target's stated requirements allow.>
 own merits. A finding can be `valid` (technically reachable) yet
 `worth_addressing: false` when its operational impact is low (such as a rare
 timing or contention edge on a low-volume manual/admin or temporary path where
-retries converge) and the proposed fix adds or expands disproportionate
-concurrency or storage machinery — or when removing the speculative hardening
-that created the edge, or clarifying an error message without new locking
-state, is simpler than stacking more machinery on it. Return exactly one
-assessment per input ID, using `uncertain` when the evidence is thin; the 0.5
-confidence floor below applies only to additional findings. Report additional
-problems only if they are P0 or P1.>
+retries converge) and the proposed fix alters runtime timeouts, retries, or
+global state for unrelated existing callers in shared utilities, or adds or
+expands disproportionate machinery (locks, key schemas, goroutines,
+deadline-margin frameworks, or multi-branch error taxonomies beyond the stated
+contract) — or when removing the speculative hardening that created the edge,
+or clarifying an error message without new locking state, is simpler than
+stacking more machinery on it. Return exactly one assessment per input ID,
+using `uncertain` when the evidence is thin; the 0.5 confidence floor below
+applies only to additional findings. Report additional problems only if they
+are P0 or P1.>
 
 Severity:
 
@@ -153,9 +164,11 @@ not pad.
 
 For each finding, `trigger` names the entry point and preconditions, `impact`
 names the actual consequence, and `suggested_fix` is the smallest change that
-keeps the existing contracts. Do not propose a new layer, lock, lock-retention
-state, background goroutine, key schema, option, or framework when a local
-fix, clearer error message, or removing speculative hardening is enough.
+keeps the existing contracts. Do not propose altering unrelated callers'
+shared-utility runtime behavior, or adding a new layer, lock, lock-retention
+state, background goroutine, key schema, deadline-margin framework, error
+taxonomy, option, or framework when a local fix, clearer error message, or
+removing speculative hardening is enough.
 
 ## Output
 
@@ -193,10 +206,16 @@ Related repository paths (optional): <list>
 ### findings
 
 ```text
+<For a code change:>
 Repository: <absolute path>
 Change: git -C <path> diff <base SHA> <head SHA>
+<Or for an inline document, ADR, or RFC (omit Repository/Change when no repo applies):>
+Document: <one-line description>
+<The ADR, RFC, or design text, verbatim.>
+Related repository paths (optional): <list>
+
 Findings to assess:
-<id>: <path>:<line>
+<id>: <path>:<line or section>
 <original finding text, verbatim, with no replies>
 ```
 

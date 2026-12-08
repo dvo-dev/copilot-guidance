@@ -141,9 +141,11 @@ reviewer effort, with the plan text inlined in the packet and finding IDs
 - **An approach-level problem or a scope change:** stop and ask the user.
   Changing the plan needs their approval. Adding unapproved infrastructure,
   storage or key schemas, concurrency primitives (such as distributed locks or
-  background goroutines), or operational blackout windows is a scope change,
-  never an in-scope clarification; stop and ask the user (or defer when low
-  priority and no reviewer rated it P0 or P1).
+  background goroutines), cross-package deadline-margin frameworks,
+  operational blackout windows, or changes to unrelated existing callers'
+  runtime behavior in shared utilities is a scope change, never an in-scope
+  clarification; stop and ask the user (or defer as optional hardening when
+  low priority and no reviewer rated it P0 or P1).
 - **Review failure:** stop and report.
 
 ### 3. Implement
@@ -207,6 +209,16 @@ Copilot review effort, PR fix cycles, and reviewer effort.
 1. Report to the user in chat:
    - the PR link and the exit status of each phase;
    - the **Needs human judgment** list;
+   - when any optional hardening items were deferred or escalated during the
+     run, a compact **Optional hardening (opt-in)** table (edge case,
+     cost or blast radius, and what the lean PR does today) so the human can
+     opt in to any item they want;
+   - on the full path when fix cycles ran after `Simplify once`, one
+     deterministic **Post-Simplify growth** line:
+     `git diff --shortstat <audit_base>..HEAD` (where `audit_base` is
+     `simplify committed <sha>`, or pre-round-1 `Head` on `simplify no
+     change`) plus any non-test code files changed after `audit_base` that
+     were not already changed in `<base>..<audit_base>`;
    - the settings used, and usage counts: adversarial-review rounds with their
      models and efforts, any degraded rounds, Copilot reviews with their
      actual efforts, and the fix cycles used;
@@ -265,5 +277,6 @@ webhook sender", which has 4 todos.
 | The plan has no acceptance criteria | Infer testable ones, record them as inferred, and continue. |
 | Gate A stays red on a failure that the change caused | Stop with no PR and report. |
 | The local loop leaves a valid P1 at the cap | Continue. List it first under Needs human judgment in the PR body. |
+| Fix cycles defer optional cross-cutting hardening (such as global reporter timeout changes or error taxonomies) | Keep the PR lean; list those items in an Optional hardening (opt-in) table at Handoff alongside the deterministic post-Simplify diff stat and any newly touched non-test files. |
 | Another session holds the lock on this branch | Stop and ask. |
 | The session restarts mid-pipeline | Reopen the same session. Resume from the last completed phase after verifying the branch and head; a loop that was running resumes from its own records. |

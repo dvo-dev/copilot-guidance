@@ -48,7 +48,10 @@ flowchart TD
 If a reviewer slot fails after retry, the round continues with the other
 slots and is labeled degraded. If every slot fails, the round is a review
 failure, not a clean review. Reviewer output is treated as a hypothesis until
-the parent verifies it.
+the parent verifies it. Reviewers and adjudication weigh rare paths against
+operational profile, recovery, and unrelated-caller blast radius, filtering
+noisy or impractical hardening out of automatic fixes and surfacing it as
+opt-in choices instead.
 
 The parent marks a round saved only after every slot has a saved result or
 recorded failure, including unavailable slots. On resume, it checks those

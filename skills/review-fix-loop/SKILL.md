@@ -113,8 +113,8 @@ changed areas first, then the full unit suite.
   expected failures, lower thresholds, disable lint rules, or edit CI
   configuration to get green. The only exception is a test added on this branch
   solely for a construct that the simplify pass (step 3) or fix-cycle
-  backtracking (step 6) removes together with that construct; tests from the
-  base revision stay unchanged.
+  backtracking or superseded-workaround cleanup (step 6) removes together with
+  that construct; tests from the base revision stay unchanged.
 - If the gate cannot be made green, stop and report.
 
 ## 3. Simplify once
@@ -245,19 +245,29 @@ first:
    tightly coupled consequence of the fix, such as a gap that the fix makes
    reachable, may be fixed in the same cycle; record it in the ledger under
    that finding.
-3. Check the fix once for added complexity and hardening cascades. Ask:
+3. Check the fix once for added complexity, unrelated-caller blast radius,
+   superseded workarounds, and hardening cascades. Ask:
    - "Did this fix add a concept, branch, layer, or policy that the established
      defect did not require?"
+   - "Does this fix alter runtime timeouts, retries, or global state for
+     unrelated existing callers in shared utilities (rather than adding a
+     scoped helper or per-RPC route that leaves existing callers unchanged)?"
+   - "Did this fix supersede an earlier workaround added on this branch (for
+     example, a direct reload replacing a fatal cache-delete check)?"
    - "Does this finding expose a secondary flaw inside hardening added earlier
      on this branch (such as a lock, background goroutine, custom timeout or
      budget wrapper, or cache-eviction step) whose fix would stack more
      concurrency, locking, goroutine, or key-schema machinery?"
-   If yes to the second question, do not stack another layer automatically:
-   first check whether removing or simplifying that earlier hardening (together
-   with tests added solely for it on this branch) keeps every approved
-   requirement intact; if removing it conflicts with the approved plan or
-   leaves a reviewer-rated P0/P1 risk unresolved, escalate instead of expanding
-   scope. Otherwise remove only what is unnecessary and in scope, keeping
+   If yes to the second question, do not apply the unrelated-caller change
+   silently: defer (P2/P3) or escalate (P0/P1) it as optional hardening. If
+   yes to the third question, remove the superseded workaround (and any tests
+   added solely for it on this branch) in the same commit. If yes to the
+   fourth question, do not stack another layer automatically: first check
+   whether removing or simplifying that earlier hardening (together with tests
+   added solely for it on this branch) keeps every approved requirement
+   intact; if removing it conflicts with the approved plan or leaves a
+   reviewer-rated P0/P1 risk unresolved, escalate instead of expanding scope.
+   Otherwise remove only what is unnecessary and in scope, keeping
    caller-visible behavior the same (including edge inputs, errors, and side
    effects), and note any kept concern in the ledger. Record the answer under
    the finding. This is a single check, not a new review or loop.
@@ -279,7 +289,9 @@ Escalate instead of spending another cycle when:
 - a finding still recurs after a second fix;
 - closing the finding requires new unapproved infrastructure or concurrency
   machinery (such as distributed locks, new key schemas, or background
-  goroutines) or stacking another layer onto speculative hardening; or
+  goroutines), altering runtime behavior or global state for unrelated
+  existing callers in shared utilities, or stacking another layer onto
+  speculative hardening; or
 - the fix would change scope or behavior that the plan did not approve.
 
 ## 7. Report
@@ -370,6 +382,7 @@ passes."
 | "Review and fix this with 1 cycle at max" | Use 1 fix cycle and reviewer effort `max` without asking, for at most 2 reviews. |
 | A fix for a missing null check also adds a new helper class and a config option | Fail the complexity check. Remove the helper and option, keep the check, rerun the targeted tests, and record it. |
 | Round 2 finds a lease-expiry race in a TTL lock or background goroutine added in cycle 1 and proposes hash-tagged atomic fencing | Backtrack instead of stacking: check whether removing the unapproved lock or goroutine (and tests added solely for it on this branch) keeps approved requirements intact, or escalate the trade-off. |
+| A cycle 2 fix adds a direct authoritative reload that bypasses the cache, superseding a fatal cache-delete wrapper added earlier on this branch | Remove the obsolete cache-delete wrapper and any branch-only tests added solely for it in the same commit; leave base-revision tests unchanged. |
 | Reviewers show the design cannot meet the requirement | Escalate it as an approach-level problem and stop. |
 | A pipeline run finds an unrelated untracked file | Stop and ask. Never commit it. |
 | The session is reopened after the machine slept during fix cycle 2, with two edited files listed in `In flight` | Keep the edits, check each of the cycle's findings and finish any not yet fixed, then run the gate, commit cycle 2, record it, and continue with a fresh review. |

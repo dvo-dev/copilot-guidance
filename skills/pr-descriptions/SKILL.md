@@ -4,10 +4,10 @@ description: >-
   Write or restructure a pull request description that people can scan: a
   short summary of the change's effect, then the main flow diagram, with the
   business cases collapsed right after it, then the approach and key changes,
-  a table of open decisions with why each matters, required steps, and what is
-  tested. Supporting detail and a table of decisions already made, with why
-  each was accepted or deferred, go in named collapsed blocks. Questions for
-  a named person go in a PR comment, not the body.
+  a table of open decisions with why each matters, required steps, and
+  testing categories and gaps. Supporting detail and a table of decisions
+  already made, with why each was accepted or deferred, go in named collapsed
+  blocks. Questions for a named person go in a PR comment, not the body.
   Builds on the repository's PR template when one exists, and always uses
   visual-explanations for diagrams, tables, and alerts. Use when writing,
   updating, or restructuring a pull request description, including the draft
@@ -32,9 +32,9 @@ when the task asks for it.
 
 - **The change:** the diff or commits, and the plan, issue, or request that
   explains why.
-- **Facts to report:** what is tested and what is not, open questions with
-  their owners, recorded decisions, and steps that a person must do. Use only
-  facts from these sources.
+- **Facts to report:** which testing categories ran and what was not tested,
+  open questions with their owners, recorded decisions, and steps that a
+  person must do. Use only facts from these sources.
 - **The repository's PR template**, if there is one; see
   [PR template](#pr-template).
 - **Sections that another skill requires**, such as copilot-review-loop's
@@ -67,19 +67,21 @@ the order; see [PR template](#pr-template).
    result for each. Put it right after the flow diagram, in a collapsed block
    unless it is about five lines or shorter.
 4. **What changed and why.** Lead with one or two short sentences on the
-   approach when helpful, then a brief list grouped by component, entry point,
-   or behavior — not a file-by-file inventory.
-   - Start each bullet with the key entry point, type, flag, setting, or
-     dependency (link to the code when helpful) so a reviewer knows where to
-     look, then state its high-level responsibility, boundary, or why it was
-     shaped that way — in one or two short, plain sentences.
-   - Do not narrate line-by-line mechanics a reviewer can read in Files
-     changed: leave internal helper calls, metric or log names, raw enum or
-     constant literals, exact version hashes, and transitive dependency bumps
-     (in manifests or lockfiles) to the diff. Mention a meaningful dependency
-     bump in one plain line (the capability it adds or why it is needed).
-   - Do not repeat details the main flow diagram already shows, and do not
-     list test files here; cover what is verified under Testing.
+   approach when helpful, then 3–5 short bullets (fewer for small PRs),
+   grouped by architectural responsibility — not a file-by-file inventory or
+   multi-file bundle.
+   - Anchor each bullet on one key entry point, type, flag, setting, or
+     dependency (link to the code when helpful) and state one high-level
+     responsibility, boundary, or design reason in a single short sentence.
+     Do not chain 3–4 separate changes into one long bullet.
+   - Leave diff-level mechanics to Files changed: internal helper calls,
+     helper deduplications, nil guards, cancellation checks, metric or log
+     names, raw enum or constant literals, exact version hashes, and
+     transitive dependency bumps (in manifests or lockfiles). Mention a
+     meaningful dependency bump in one plain line (the capability it adds or
+     why it is needed).
+   - Do not repeat branches or outcomes the flow diagram or business-cases
+     table already shows, and do not list test files here.
 5. **Open decisions** that need a person, such as Needs human judgment, as a
    visible table with one row for each: the decision needed, why it matters
    (what is at stake, and why a person must decide it), and what the PR does
@@ -89,9 +91,17 @@ the order; see [PR template](#pr-template).
    [Visible and collapsed](#visible-and-collapsed). When a named person must
    answer, leave their name out of the row and ask them in a PR comment; see
    [Questions for a person](#questions-for-a-person).
-6. **Testing.** State briefly what behaviors, edge cases, and boundary
-   invariants are verified, and call out anything explicitly not tested (such
-   as integration, soak, or manual checks).
+6. **Testing.** List the top-level testing categories used (such as unit
+   tests, integration or CI suites, and manual or staging QA) and end with
+   one short line for what was not tested.
+   - Treat **unit tests** as a top-level category (for example, `Unit tests:
+     added and passing`). Do not expound on individual unit-test cases or
+     repeat scenarios from the flow diagram or business-cases table; at most
+     note a key boundary or isolation guarantee in a brief clause if it
+     matters to reviewers.
+   - Give brief concrete detail for higher-signal verification (integration,
+     end-to-end, manual QA, or staging checks) and clearly name what was not
+     tested (such as live dependencies, soak, or CI-only suites).
    - Omit routine local commands (formatters, linters, type checks, standard
      test invocations), local tool paths, versions, and commit SHAs. Include a
      command only when it is non-obvious (such as a manual verification step)
@@ -143,9 +153,9 @@ When a template exists, build the body on it:
 
 - **Keep visible** what a reviewer needs on the first read: the summary, the
   main flow diagram, what changed, the table of open decisions and open risks,
-  steps that a person must do (such as a deploy order), and what is tested
-  (plus any verification gaps). Apart from the main flow diagram, keep each
-  point and table cell to one or two short sentences.
+  steps that a person must do (such as a deploy order), and which testing
+  categories ran (plus what was not tested). Apart from the main flow diagram,
+  keep each point and table cell to one or two short sentences.
 - **Collapse supporting detail** into `<details>` blocks: the business cases,
   the reasons and evidence for a point, decisions already made (including
   accepted risks and deferred fixes), secondary diagrams and case tables, and
@@ -245,8 +255,8 @@ Retries run inside `sender.Deliver`, reusing the existing HTTP client's backoff 
 
 ## Testing
 
-- Unit tests cover 2xx success, immediate 4xx failure, 5xx and timeout retries up to `webhooks.max_retries`, jitter bounds, and retry metric counts.
-- Not tested locally: delivery against a live staging receiver.
+- **Unit tests:** Added and passing.
+- **Not tested:** Delivery against a live staging receiver.
 ````
 
 ## Walkthrough cases
@@ -254,7 +264,7 @@ Retries run inside `sender.Deliver`, reusing the existing HTTP client's backoff 
 | Input | Expected behavior |
 | --- | --- |
 | Any PR description | Invoke visual-explanations as well, before writing. |
-| Multi-part PR with flows, case tables, routine checks, and pipeline settings | Break the summary with short paragraphs or a lead and 2–4 bullets when it has distinct effects or exclusions. Keep the main flow diagram, high-level key changes anchored on entry points or settings (not a file-by-file, test-file, or helper-level narration), open decisions, required steps, and what is tested visible; collapse business cases and decisions already made; omit routine CLI commands, version hashes, transitive dependency bumps, reviewer settings, and local review-loop play-by-play. |
+| Large multi-file PR with flows, case tables, many unit tests, and pipeline settings | Break the summary with short paragraphs or a lead and 2–4 bullets when it has distinct effects or exclusions. Keep the main flow diagram, 3–5 single-sentence change bullets anchored on one entry point or setting each (no multi-file bundles, 3–4-clause chains, nil guards, helper deduplications, or test files), open decisions, required steps, and top-level testing categories (unit tests on one line without listing individual cases, plus higher-level suites and what was not tested) visible; collapse business cases and decisions already made; omit routine CLI commands, version hashes, transitive dependency bumps, reviewer settings, and local review-loop play-by-play. |
 | Single-effect bug fix with no PR template | Keep the summary to one or two short plain sentences without forcing bullets; add no collapsed blocks or empty sections. |
 | Many decisions already made and one open question | The open question is one row in the visible open-decisions table: the decision needed, why it matters, and what the PR does until then. The decisions go in one collapsed block that lists their topics, as a table: question, status, decision, and why it was accepted or deferred. |
 | During the run, the user accepted a risk or deferred a fix | Put it only in the table of decisions already made, with why it was accepted or deferred and when to revisit it. |

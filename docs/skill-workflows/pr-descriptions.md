@@ -25,7 +25,7 @@ flowchart TD
     C --> D("Add one main flow diagram")
     D --> E("Add business cases<br/>when inputs differ")
     E --> F("Summarize approach<br/>and key changes")
-    F --> G("Show open decisions,<br/>steps, and what is tested")
+    F --> G("Show open decisions,<br/>steps, and testing levels")
     G --> H("Collapse supporting evidence<br/>and decisions already made")
     H --> I{"Named person<br/>must answer?"}
     I -->|Yes| J("Draft one PR comment<br/>for that question")
@@ -89,13 +89,12 @@ UsageChargeWorker.post(usage-731)
 
 ### Testing
 
-- Unit tests cover fresh posts, duplicate events, concurrent retries, and
-  write-free invoice previews.
-- Not tested locally: end-to-end replay against a live message queue.
+- **Unit tests:** Added and passing (including write-free preview isolation).
+- **Not tested:** End-to-end replay against a live message queue.
 
 In a real PR, longer evidence and decisions already made move into named
-collapsed sections, while routine CLI commands, reviewer settings, and local
-review history stay out of the PR body. Questions for a named person go in a PR
-comment, not the body.
+collapsed sections, while unit-test catalogs, routine CLI commands, reviewer
+settings, and local review history stay out of the PR body. Questions for a
+named person go in a PR comment, not the body.
 
 </details>

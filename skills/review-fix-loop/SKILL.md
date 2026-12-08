@@ -30,8 +30,12 @@ Fixes must stay within the scope the user or plan approved.
 
 - **Change:** the current branch compared with its merge base on the pull
   request base or the default branch.
-- **Intent (optional):** the plan's goal, acceptance criteria, and non-goals.
-  These are passed to the reviewers.
+- **Intent (optional):** the behavioral goal, acceptance criteria, non-goals,
+  test requirements, and binding interfaces (excluding unmandated package,
+  file, or DTO shapes chosen by the plan), matching
+  [adversarial-review](../adversarial-review/SKILL.md#inputs-and-scope).
+  These are passed to the simplification and review slots; the parent keeps
+  the full approved plan for approval decisions.
 - **Mode:**
   - **Pipeline:** [plan-to-pr](../plan-to-pr/SKILL.md) called it and supplies
     the run directory and ledger.
@@ -162,15 +166,22 @@ Otherwise:
    `simplify no change`.
 3. Combine duplicate candidates, keeping their source slots. Verify each
    candidate against the code and its callers, then decide:
-   - **Apply** when it keeps every caller-visible contract: results, errors,
-     side effects, and telemetry. To remove a guard, name the check that
-     already prevents the state. A state that only a mock can create does not
-     justify the guard.
-   - **Keep** when the current structure has a real contract, such as an
-     adapter with its own error mapping; when the plan or intent requires it;
-     or when the candidate is only a style preference.
+   - **Apply** when it keeps every caller-visible contract (results, errors,
+     side effects, and telemetry), is not required under **Keep** below, and
+     does not remove or relocate a code shape described in the approved plan
+     (keep binding ones; route unmandated ones to **Needs approval**). To
+     remove a guard, name the check that already prevents the state. A state
+     that only a mock can create does not justify the guard.
+   - **Keep** when the current structure has a real caller-visible contract,
+     such as an adapter with its own error mapping; when a behavioral
+     requirement, acceptance criterion, test requirement, or binding interface
+     in the Intent (existing caller, accepted ADR, repository policy, or
+     explicit user confirmation) requires it; or when the candidate is only a
+     style preference.
    - **Needs approval** when it needs a contract or scope change that the plan
-     did not approve. Do not apply it.
+     did not approve, or when it removes or relocates an unmandated code shape
+     merely described in the plan (such as a redundant package, wrapper type,
+     or unused field). Do not apply it.
 
    Agreement is not evidence that a candidate is safe; a candidate from only
    one slot is equally eligible. For conflicting alternatives, compare their
@@ -343,7 +354,7 @@ passes."
 | --- | --- |
 | A test fails on the change before any review | Fix it first. Review only a green change. |
 | The same test fails on the base revision | Confirm it in a temporary worktree, record it as a baseline failure, and continue. |
-| One simplify slot finds a wrapper with one caller and no contract of its own; the others report no candidates | Verify and inline it, run the gate, and commit `Simplify implementation` before the first review. Agreement is not required. |
+| One simplify slot finds an implementation wrapper (not named in the approved plan) with one caller and no contract of its own; the others report no candidates | Verify and inline it, run the gate, and commit `Simplify implementation` before the first review. Agreement is not required. |
 | Two simplify slots propose the same removal | Verify it once and record one decision with both source slots. |
 | The simplify slots propose incompatible designs | Compare the alternatives against the same contracts; do not apply both or choose by vote. |
 | One simplify slot is unavailable or fails | Use the other slots' analyses and report two-model (degraded). |

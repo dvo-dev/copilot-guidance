@@ -48,8 +48,12 @@ introduces.>
 
 ## Intent (claims to verify, not facts)
 
-<The requirement, acceptance criteria, and non-goals, quoted verbatim. Or:
-None supplied.>
+<Behavioral requirements, acceptance criteria (labeling any inferred ones),
+non-goals, test requirements, and binding interfaces (from existing callers,
+accepted ADRs, repository policy, or explicit user confirmation), quoted from
+the user request, issue, approved plan's behavioral sections, or decision
+log—excluding unmandated code shapes chosen by the plan itself. Or: None
+supplied.>
 
 ## Repository review rules
 

@@ -2,10 +2,10 @@
 name: pr-descriptions
 description: >-
   Write or restructure a pull request description that people can scan: a
-  one- or two-sentence summary of the change's effect, then the main flow
-  diagram, with the business cases collapsed right after it, then what
-  changed, a table of open decisions with why each matters, and required
-  steps. Supporting detail and a table of decisions already made, with why
+  short summary of the change's effect, then the main flow diagram, with the
+  business cases collapsed right after it, then the approach and key changes,
+  a table of open decisions with why each matters, required steps, and what is
+  tested. Supporting detail and a table of decisions already made, with why
   each was accepted or deferred, go in named collapsed blocks. Questions for
   a named person go in a PR comment, not the body.
   Builds on the repository's PR template when one exists, and always uses
@@ -32,25 +32,30 @@ when the task asks for it.
 
 - **The change:** the diff or commits, and the plan, issue, or request that
   explains why.
-- **Facts to report:** tests and their results, review results, open
-  questions with their owners, and steps that a person must do. Use only
+- **Facts to report:** what is tested and what is not, open questions with
+  their owners, recorded decisions, and steps that a person must do. Use only
   facts from these sources.
 - **The repository's PR template**, if there is one; see
   [PR template](#pr-template).
 - **Sections that another skill requires**, such as copilot-review-loop's
-  Needs human judgment, review summary, and hidden marker. That skill decides
-  what they contain; this skill decides where they go and what stays visible.
+  Needs human judgment and hidden marker. That skill decides what they
+  contain; this skill decides where they go and what stays visible.
 
 ## Order
 
 Without a PR template, use this order. With one, the template's sections set
 the order; see [PR template](#pr-template).
 
-1. **Summary.** One or two short, plain sentences that say what the change
-   does and its effect: which inputs now give which results, for users or
-   callers. A topic, event name, or ticket number alone is not a summary. Put
-   nothing above it: no heading, alert, or table. The only exception is the
-   first heading of a PR template.
+1. **Summary.** State what the change does and its effect: which inputs now
+   give which results, for users or callers. A topic, event name, or ticket
+   number alone is not a summary. Put nothing above it: no heading, alert, or
+   table. The only exception is the first heading of a PR template.
+   - For a single-effect change, write one or two short, plain sentences.
+   - When a change has distinct effects, key exclusions, or a rollout or
+     no-op boundary, break it up with short paragraphs or a one-sentence lead
+     and 2–4 short bullets rather than packing clauses, parentheticals, or
+     long inline symbol lists into one paragraph. Keep internal helper and
+     metric names out of the summary.
    - Topic only: "Handle webhook retry events. This is task 2.1."
    - Effect: "Failed webhook deliveries now retry up to three times with
      backoff. Deliveries that fail with a 4xx status still fail at once."
@@ -61,8 +66,20 @@ the order; see [PR template](#pr-template).
    inputs: one table of examples, such as users, plans, or requests, with the
    result for each. Put it right after the flow diagram, in a collapsed block
    unless it is about five lines or shorter.
-4. **What changed and why**, as a short list with exact names (files,
-   sections, functions, settings).
+4. **What changed and why.** Lead with one or two short sentences on the
+   approach when helpful, then a brief list grouped by component, entry point,
+   or behavior — not a file-by-file inventory.
+   - Start each bullet with the key entry point, type, flag, setting, or
+     dependency (link to the code when helpful) so a reviewer knows where to
+     look, then state its high-level responsibility, boundary, or why it was
+     shaped that way — in one or two short, plain sentences.
+   - Do not narrate line-by-line mechanics a reviewer can read in Files
+     changed: leave internal helper calls, metric or log names, raw enum or
+     constant literals, exact version hashes, and transitive dependency bumps
+     (in manifests or lockfiles) to the diff. Mention a meaningful dependency
+     bump in one plain line (the capability it adds or why it is needed).
+   - Do not repeat details the main flow diagram already shows, and do not
+     list test files here; cover what is verified under Testing.
 5. **Open decisions** that need a person, such as Needs human judgment, as a
    visible table with one row for each: the decision needed, why it matters
    (what is at stake, and why a person must decide it), and what the PR does
@@ -72,7 +89,18 @@ the order; see [PR template](#pr-template).
    [Visible and collapsed](#visible-and-collapsed). When a named person must
    answer, leave their name out of the row and ask them in a PR comment; see
    [Questions for a person](#questions-for-a-person).
-6. **Testing, review, and how the change was produced**, each kept short.
+6. **Testing.** State briefly what behaviors, edge cases, and boundary
+   invariants are verified, and call out anything explicitly not tested (such
+   as integration, soak, or manual checks).
+   - Omit routine local commands (formatters, linters, type checks, standard
+     test invocations), local tool paths, versions, and commit SHAs. Include a
+     command only when it is non-obvious (such as a manual verification step)
+     or when the repository's PR template asks for commands.
+   - Omit agent pipeline details, reviewer models, effort or fix-cycle
+     settings, and local review-loop play-by-play (round counts, line-count
+     deltas, rejected finding IDs, intermediate commit lists). Those belong in
+     the author's run logs and chat handoff, not the PR body; open or decided
+     review items already belong in the decision tables.
 
 Items 1 to 3 are the opening. Do not add empty sections of your own.
 
@@ -114,16 +142,18 @@ When a template exists, build the body on it:
 ## Visible and collapsed
 
 - **Keep visible** what a reviewer needs on the first read: the summary, the
-  main flow diagram, what changed, the table of open decisions and open
-  risks, and steps that a person must do, such as a deploy order. Apart from
-  the main flow diagram, keep each point and table cell to one or two short
-  sentences.
+  main flow diagram, what changed, the table of open decisions and open risks,
+  steps that a person must do (such as a deploy order), and what is tested
+  (plus any verification gaps). Apart from the main flow diagram, keep each
+  point and table cell to one or two short sentences.
 - **Collapse supporting detail** into `<details>` blocks: the business cases,
   the reasons and evidence for a point, decisions already made (including
-  accepted risks and deferred fixes), other diagrams and case tables, file
-  lists, test output, and review history. Collapse a part only when it is
-  longer than about five lines; leave shorter parts visible, so a small PR
-  often has no collapsed blocks.
+  accepted risks and deferred fixes), secondary diagrams and case tables, and
+  long verification output when a PR template or non-obvious manual check
+  calls for it. Collapse a part only when it is longer than about five lines;
+  leave shorter parts visible, so a small PR often has no collapsed blocks.
+  Leave file-by-file inventories, routine CLI commands, and local review-loop
+  history out of the PR body rather than collapsing them.
 - Put each block under the heading that it supports, and give its
   `<summary>` a name that tells what is inside, such as "Retry timing: delay
   before each attempt".
@@ -191,8 +221,10 @@ Deliver(payload)
 
 ## What changed and why
 
-- `sender.Deliver` retries timeouts and 5xx responses with jittered backoff.
-- New setting `webhooks.max_retries`, default 3.
+Retries run inside `sender.Deliver`, reusing the existing HTTP client's backoff helper rather than adding a separate retry queue.
+
+- `sender.Deliver` wraps delivery in the retry loop and tracks retry metrics, leaving 4xx responses immediate.
+- `webhooks.max_retries` (default `3`) sets the global attempt cap until per-endpoint limits are decided.
 
 ## Needs human judgment
 
@@ -213,7 +245,8 @@ Deliver(payload)
 
 ## Testing
 
-`go test ./sender/...` passed.
+- Unit tests cover 2xx success, immediate 4xx failure, 5xx and timeout retries up to `webhooks.max_retries`, jitter bounds, and retry metric counts.
+- Not tested locally: delivery against a live staging receiver.
 ````
 
 ## Walkthrough cases
@@ -221,11 +254,13 @@ Deliver(payload)
 | Input | Expected behavior |
 | --- | --- |
 | Any PR description | Invoke visual-explanations as well, before writing. |
-| Long PR with flows, case tables, and test logs | Open with the summary and the main flow diagram, both visible, then the business cases in a collapsed block. Keep open questions, open risks, and required steps visible; put other flows, tables, and logs in named `<details>` blocks. |
+| Multi-part PR with flows, case tables, routine checks, and pipeline settings | Break the summary with short paragraphs or a lead and 2–4 bullets when it has distinct effects or exclusions. Keep the main flow diagram, high-level key changes anchored on entry points or settings (not a file-by-file, test-file, or helper-level narration), open decisions, required steps, and what is tested visible; collapse business cases and decisions already made; omit routine CLI commands, version hashes, transitive dependency bumps, reviewer settings, and local review-loop play-by-play. |
+| Single-effect bug fix with no PR template | Keep the summary to one or two short plain sentences without forcing bullets; add no collapsed blocks or empty sections. |
 | Many decisions already made and one open question | The open question is one row in the visible open-decisions table: the decision needed, why it matters, and what the PR does until then. The decisions go in one collapsed block that lists their topics, as a table: question, status, decision, and why it was accepted or deferred. |
 | During the run, the user accepted a risk or deferred a fix | Put it only in the table of decisions already made, with why it was accepted or deferred and when to revisit it. |
 | An open question names the person who must answer it | Keep its row in the open-decisions table, without the name or an @mention, and say it was asked in a PR comment. Post that comment only when writes to the PR are allowed. |
 | The repository has a PR template, and one question is open | Put the opening at the start of the template's first section when it asks what the change does or why. Keep every heading in order, and put the open question under the section for reviewer attention. |
+| The PR template explicitly asks for verification commands or manual steps | Include the requested commands or steps in that section alongside what they verify; still omit routine linter/formatter noise and reviewer settings. |
 | The template's first section is a checklist | Put the opening above the first heading. Keep the checklist, and check only the items that the inputs confirm. |
 | A template comment says to delete a section that does not apply | If the section does not apply, delete it and its comment as told. If it applies, fill it. |
 | A template section does not apply, and the template gives no instruction | Keep the heading and write "N/A" with a short reason. |

@@ -7,7 +7,6 @@ at most about 40 lines, with a plain voice and no emoji headers.
 ````markdown
 <!-- copilot-review-loop:summary run=<run ID> -->
 **Copilot review loop:** <exit reason> · reviews triaged: <k> (<effort of each>) · fix cycles: <n>/<N> · CI: <green | red | none | unknown> · head: <short-sha>
-**Settings:** peer reviewers <model A>, <model B>, and <model C> at <reviewer effort, noting any slot run at a substitute level> · Copilot review effort <level> · fix cycles <N>
 
 **Needs human judgment**
 - <ID>: <the question or blocker> ([thread](<url>))
@@ -24,7 +23,8 @@ at most about 40 lines, with a plain voice and no emoji headers.
 <sub>Posted by an agent running copilot-review-loop. The PR stays a draft until a human marks it ready.</sub>
 ````
 
-Always include **Needs human judgment**, writing "None" when it is empty. List
+Omit peer reviewer models and configured settings from the summary comment;
+those stay in `state.md` and chat handoffs. Always include **Needs human judgment**, writing "None" when it is empty. List
 the local loop's unfixed valid findings and its escalations there too, without
 a thread link, and any fix that was committed but not pushed, with its local
 commit. When step 3.8 requested a final review, list it there as well: its

@@ -48,10 +48,12 @@ flowchart TD
         GATEB("6. Gate B<br/>assess local review result")
         PR{{"7. Draft PR review<br/>invoke <a href='https://github.com/dvo-dev/copilot-guidance/blob/main/docs/skill-workflows/copilot-review-loop.md'>copilot-review-loop</a>"}}
         DESC{{"<a href='https://github.com/dvo-dev/copilot-guidance/blob/main/docs/skill-workflows/pr-descriptions.md'>pr-descriptions</a><br/>expose decisions, risks,<br/>tradeoffs, and required steps"}}
+        FINALAUDIT{{"<a href='https://github.com/dvo-dev/copilot-guidance/blob/main/docs/skill-workflows/surgical-refactoring.md'>surgical-refactoring</a><br/>blind read-only audit<br/>(if post-Simplify fixes ran)"}}
         HANDOFF("8. Handoff<br/>draft PR and decision packet")
 
         PR -->|new draft: invoke| DESC
         INTAKE ==> REVIEW ==> BUILD ==> GATEA ==> LOCAL ==> GATEB ==> PR ==> HANDOFF
+        HANDOFF -.->|conditional: post-Simplify fixes| FINALAUDIT
     end
 
     APPROVE ==>|start <a href='https://github.com/dvo-dev/copilot-guidance/blob/main/skills/plan-to-pr/SKILL.md'>plan-to-pr</a>| INTAKE
@@ -82,7 +84,7 @@ flowchart TD
     classDef decision fill:#16161e,stroke:#7dcfff,stroke-width:1.5px,color:#c0caf5;
     classDef optional fill:#16161e,stroke:#565f89,stroke-width:1px,color:#a9b1d6,stroke-dasharray:4 3;
     class INTAKE,BUILD,GATEA,GATEB,HANDOFF,CHOICES stage;
-    class ELITPM,WALK,REVIEW,LOCAL,PR,DESC,FLOW,ANNOTATE,REFINE delegated;
+    class ELITPM,WALK,REVIEW,LOCAL,PR,DESC,FINALAUDIT,FLOW,ANNOTATE,REFINE delegated;
     class NEED,DECIDE,APPROVE,MERGED,RERUN,REAPPROVE human;
     class HUMAN decision;
 
@@ -99,7 +101,14 @@ the branches and fix cycles used inside those calls.
 
 Interactive runs can ask for a decision. Autopilot can record and continue with
 small choices that stay inside the approved plan. A required scope or policy
-change still stops or is reported, because it needs new approval.
+change still stops or is reported, because it needs new approval. Local and PR
+review loops separate defect recall from proportionality and refactoring triage
+(`fix_as_is`, `fix_simpler`, or `opt_in_hardening`) so real bugs get small
+scoped fixes while impractical or unrelated-caller hardening surfaces at
+handoff (P0/P1 risks first under Needs human judgment, P2/P3 as opt-in choices).
+When any fix commit lands after `Simplify once` on the full path, Phase 8 runs
+a blind, read-only three-model `surgical-refactoring` audit on `base..HEAD`
+without auto-editing code.
 
 ## What each phase produces
 
@@ -109,10 +118,10 @@ change still stops or is reported, because it needs new approval.
 | 2. Plan review | Call boundary and returned adjudication for the plan | Delegate to [Adversarial review](skill-workflows/adversarial-review.md) |
 | 3. Implement | Code, tests, and explicit-path commits for each approved todo | [`plan-to-pr` source](../skills/plan-to-pr/SKILL.md#3-implement) |
 | 4. Gate A | A green deterministic gate, counting confirmed baseline failures | [Review-fix loop](skill-workflows/review-fix-loop.md) |
-| 5. Local review | Call boundary and returned loop result | Delegate to [Review-fix loop](skill-workflows/review-fix-loop.md) |
+| 5. Local review | Call boundary and returned loop result (two-stage review and bounded fix cycles) | Delegate to [Review-fix loop](skill-workflows/review-fix-loop.md) |
 | 6. Gate B | Go, stop, or a list of valid leftovers and escalations passed to the PR | [`plan-to-pr` source](../skills/plan-to-pr/SKILL.md#6-gate-b) |
 | 7. Draft PR review | Call boundary and returned draft-PR result | Delegate to [Copilot review loop](skill-workflows/copilot-review-loop.md) |
-| 8. Handoff | PR link, phase status, unresolved decisions, settings, usage counts, and run directory | [`plan-to-pr` source](../skills/plan-to-pr/SKILL.md#8-handoff) |
+| 8. Handoff | Conditional blind post-Simplify audit (read-only), PR link, phase status, Needs human judgment (P0/P1 risks first), opt-in hardening table, optional cleanups, post-Simplify diff stat, settings, usage counts, and run directory | Delegate to [Surgical refactoring](skill-workflows/surgical-refactoring.md) (when post-Simplify fixes ran); [`plan-to-pr` source](../skills/plan-to-pr/SKILL.md#8-handoff) |
 
 ## Synthetic factory handoff
 

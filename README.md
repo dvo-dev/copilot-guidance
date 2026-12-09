@@ -66,10 +66,10 @@ the final decision to a human:
 
 | Skill | What it does |
 | --- | --- |
-| `adversarial-review` | Has three isolated reviewers, the top Anthropic and top OpenAI models and Google Gemini 4 Neon, independently review a change, plan, or batch of findings at the reasoning effort you choose. The agent verifies each finding before acting on it. |
-| `review-fix-loop` | Runs the unit tests and fast checks, then one three-model simplification pass with `surgical-refactoring` that removes structure the change does not need, then iterates review and test-first fixes for 1 to 3 fix cycles. Every fix is re-reviewed. |
-| `copilot-review-loop` | Opens a draft pull request and iterates with Copilot code review for 1 to 3 fix cycles. It triages findings with `adversarial-review`, fixes CI failures, replies to and resolves threads, requests a review of the final push without waiting for it, and posts a summary for human reviewers. |
-| `plan-to-pr` | Chains the others: plan review, implementation, the local loop, a draft pull request, the Copilot loop, and a handoff. It passes your settings to each skill. |
+| `adversarial-review` | Has three isolated reviewers, the top Anthropic and top OpenAI models and Google Gemini 4 Neon, independently review a change (high-recall Stage 1), a plan, or a batch of review findings (Stage 2 proportionality and refactoring tribunal, including inline ADRs/RFCs) at the reasoning effort you choose. The agent verifies each finding before acting on it. |
+| `review-fix-loop` | Runs the unit tests and fast checks, then one three-model simplification pass with `surgical-refactoring`, then iterates two-stage `adversarial-review` (Stage 1 recall followed by anonymized Stage 2 triage into `fix_as_is`, `fix_simpler`, or `opt_in_hardening`) and test-first fixes for 1 to 3 fix cycles. Every fix is re-reviewed. |
+| `copilot-review-loop` | Opens a draft pull request and iterates with Copilot code review for 1 to 3 fix cycles. It triages findings with Stage 2 `adversarial-review`, fixes CI failures, replies to and resolves threads, requests a review of the final push without waiting for it, and posts a summary for human reviewers. |
+| `plan-to-pr` | Chains the others: plan review, implementation, the local loop, a draft pull request, the Copilot loop, a conditional blind post-Simplify read-only audit (when post-Simplify fixes ran), and a handoff. It passes your settings to each skill. |
 
 ### Settings
 

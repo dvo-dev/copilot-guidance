@@ -27,13 +27,18 @@ flowchart TD
     REPAIRDEC -->|No| STOP(["Stop and report"])
     B -->|Pass| E{{"Invoke <a href='https://github.com/dvo-dev/copilot-guidance/blob/main/docs/skill-workflows/surgical-refactoring.md'>surgical-refactoring</a><br/>and consume candidates"}}
     E --> F("Verify candidates, decide<br/>apply, keep, or approve;<br/>rerun gate and commit")
-    F --> G{{"Invoke <a href='https://github.com/dvo-dev/copilot-guidance/blob/main/docs/skill-workflows/adversarial-review.md'>adversarial-review</a><br/>and consume dispositions"}}
-    G --> H{"Outcome"}
-    H -->|No fix items| I(["Done"])
-    H -->|Failure or approach escalation| J(["Stop and report"])
-    H -->|Fix items and cycle left| K("Reproduce with a test<br/>then make the smallest fix")
+    F --> G1{{"Stage 1: Invoke <a href='https://github.com/dvo-dev/copilot-guidance/blob/main/docs/skill-workflows/adversarial-review.md'>adversarial-review</a><br/>(change: high-recall finder)"}}
+    G1 --> PREP("Parent prep: deduplicate,<br/>drop prior rejects, strip<br/>slots, severities, and votes")
+    PREP --> S1DEC{"Surviving<br/>candidates?"}
+    S1DEC -->|Review failure| J(["Stop and report"])
+    S1DEC -->|0 surviving| I(["Done"])
+    S1DEC -->|1+ surviving| G2{{"Stage 2: Invoke <a href='https://github.com/dvo-dev/copilot-guidance/blob/main/docs/skill-workflows/adversarial-review.md'>adversarial-review</a><br/>(findings: refactor tribunal)"}}
+    G2 --> H{"Adjudicated<br/>outcome"}
+    H -->|No fix items| I
+    H -->|Failure or approach escalation| J
+    H -->|Fix items and cycle left| K("Reproduce with a test,<br/>minimal fix, drop superseded code")
     K --> L("Run gate<br/>and commit explicit paths")
-    L --> G
+    L --> G1
     H -->|Fix-cycle cap reached| M(["Report valid findings<br/>that remain unfixed"])
 
     classDef stage fill:#24283b,stroke:#7aa2f7,stroke-width:1px,color:#c0caf5;
@@ -41,16 +46,23 @@ flowchart TD
     classDef outcome fill:#1f2335,stroke:#9ece6a,stroke-width:1.5px,color:#c0caf5;
     classDef terminal fill:#16161e,stroke:#565f89,stroke-width:1px,color:#c0caf5;
     classDef decision fill:#16161e,stroke:#7dcfff,stroke-width:1.5px,color:#c0caf5;
-    class A,B,F,K,L,REPAIR stage;
-    class E,G delegated;
+    class A,B,F,PREP,K,L,REPAIR stage;
+    class E,G1,G2 delegated;
     class I outcome;
     class STOP,J,M terminal;
-    class REPAIRDEC,H decision;
+    class REPAIRDEC,S1DEC,H decision;
 
 ```
 
-Every fix is followed by a fresh review. The simplification pass runs once,
-before the initial adversarial review, using the same three reviewer slots.
+Every fix is followed by a fresh Stage 1 review. The simplification pass runs
+once, before the initial review, using the same three reviewer slots. Each
+review round splits high-recall defect discovery (Stage 1 `change` mode) from
+proportionality and refactoring triage (Stage 2 `findings` mode on anonymized
+candidates; skipped when 0 candidates survive). Fix cycles implement only
+`fix_as_is` and `fix_simpler` items, remove earlier branch workarounds
+superseded by a new fix in the same commit, backtrack instead of stacking
+machinery onto speculative hardening, and leave `opt_in_hardening` items
+unimplemented for handoff.
 
 ## Delegated skill flows
 
@@ -60,7 +72,8 @@ internal decisions for that call.
 | When | Delegate to | Return used by this loop |
 | --- | --- | --- |
 | Simplification | [Surgical refactoring](surgical-refactoring.md) | Candidates and caller-contract evidence; the parent loop decides apply, keep, or needs approval |
-| Initial and confirmation reviews | [Adversarial review](adversarial-review.md) | Fix, reject, defer, or escalate dispositions |
+| Stage 1 (initial and confirmation reviews) | [Adversarial review](adversarial-review.md) (`change` mode) | High-recall defects and operational risks (clustered and anonymized by parent prep) |
+| Stage 2 (when 1+ candidates survive) | [Adversarial review](adversarial-review.md) (`findings` mode) | `fix_as_is`, `fix_simpler`, `opt_in_hardening`, `escalate`, or `reject` resolutions, verified into final dispositions |
 
 ## Synthetic example output
 

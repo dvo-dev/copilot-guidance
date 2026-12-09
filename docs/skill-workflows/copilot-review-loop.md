@@ -58,14 +58,21 @@ flowchart TD
 ```
 
 The loop stops for a person review, another push, a no-longer-draft PR, a head
-conflict, or a request failure. It never marks the PR ready or merges it.
+conflict, or a request failure. It never marks the PR ready or merges it. Step
+3.4 runs `adversarial-review` in Stage 2 `findings` mode to separate defect
+validity from proposed fix cost (`fix_as_is`, `fix_simpler`,
+`opt_in_hardening`, `escalate`, or `reject`). PR fix cycles implement only
+`fix_as_is` and `fix_simpler` items, remove earlier branch workarounds
+superseded by a new fix in the same commit, and leave `opt_in_hardening` items
+unimplemented (escalating P0/P1 to Needs human judgment, deferring P2/P3 to
+Optional hardening).
 
 ## Delegated skill flows
 
 | When | Delegate to | Return used by this loop |
 | --- | --- | --- |
 | A new draft PR needs a body | [Pull request descriptions](pr-descriptions.md) | A scan-friendly body that preserves this loop's required facts and markers |
-| Copilot findings need judgment | [Adversarial review](adversarial-review.md) | Fix, reject, defer, or escalate dispositions |
+| Copilot findings need judgment | [Adversarial review](adversarial-review.md) (Stage 2 `findings` mode) | `fix_as_is`, `fix_simpler`, `opt_in_hardening`, `escalate`, or `reject` resolutions, verified into fix, reject, defer, or escalate dispositions |
 
 The fix commit follows the explicit-path, test-first, and ledger rules from the
 [review-fix loop](review-fix-loop.md), but this page does not redraw that loop.

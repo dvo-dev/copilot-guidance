@@ -4,13 +4,14 @@ description: >-
   Harden the current code change locally before a pull request. Runs the
   repository's unit tests and fast checks first, then one behavior-preserving,
   three-model simplification pass with surgical-refactoring, then iterates
-  adversarial-review, verification, test-first fixes, and commits for up to
-  the configured number of fix cycles (1 to 3, default 3), with every fix
-  re-reviewed by fresh reviewers. Stops early
-  when a review finds nothing worth fixing, and escalates when the cap is
-  reached or progress stalls. Use when asked to review and fix, harden,
-  polish, or iterate on a change locally, or when plan-to-pr reaches its local
-  review phase. Does not push or open pull requests.
+  two-stage adversarial-review (high-recall defect discovery followed by an
+  anonymized refactor and proportionality tribunal), verification, test-first
+  fixes, and commits for up to the configured number of fix cycles (1 to 3,
+  default 3), with every fix re-reviewed by fresh reviewers. Stops early when
+  a review finds nothing worth fixing, and escalates when the cap is reached
+  or progress stalls. Use when asked to review and fix, harden, polish, or
+  iterate on a change locally, or when plan-to-pr reaches its local review
+  phase. Does not push or open pull requests.
 ---
 
 # Review-fix loop
@@ -113,8 +114,8 @@ changed areas first, then the full unit suite.
   expected failures, lower thresholds, disable lint rules, or edit CI
   configuration to get green. The only exception is a test added on this branch
   solely for a construct that the simplify pass (step 3) or fix-cycle
-  backtracking (step 6) removes together with that construct; tests from the
-  base revision stay unchanged.
+  backtracking or superseded-workaround cleanup (step 6) removes together with
+  that construct; tests from the base revision stay unchanged.
 - If the gate cannot be made green, stop and report.
 
 ## 3. Simplify once
@@ -200,18 +201,47 @@ Otherwise:
    `In flight`. If no candidate was applied, record `simplify no change` and
    clear `In flight`.
 
-## 4. Review and adjudicate
+## 4. Review and adjudicate (two-stage)
 
-Run [adversarial-review](../adversarial-review/SKILL.md) in `change` mode on
-the base to `HEAD`, with fresh reviewers and finding IDs `L<round>.<n>`. It
-records the round in `In flight` and writes the round's ledger rows; then
-update the review count.
+Separate defect hunting from proportionality and simplification so reviewers
+never self-censor real risks and the parent never writes bloated hardening
+first:
 
-- Pass the intent to the reviewers. Never pass earlier rounds.
-- Adjudicate against the ledger as adversarial-review describes:
-  - A finding rejected earlier with evidence stays rejected unless it brings
-    new evidence.
-  - A finding fixed earlier but raised again means the fix may be incomplete.
+1. **Stage 1 — Correctness finder (`change` mode):** Run
+   [adversarial-review](../adversarial-review/SKILL.md) in `change` mode on
+   the base to `HEAD`, with fresh reviewers and finding IDs `L<round>.<n>`.
+   Pass the behavioral Intent; never pass earlier rounds or the ledger. If
+   Stage 1 returns a review failure, stop at step 5.
+2. **Parent prep (read-only, before writing any code):** Cluster duplicate
+   Stage 1 findings by root cause and check the ledger:
+   - Drop any exact recurrence of an earlier ledger `reject` that brings no
+     new evidence (record the recurrence in the ledger).
+   - **Fast path:** if 0 candidate findings survive, skip Stage 2, update the
+     review count, and go directly to step 5.
+   - Otherwise, prepare an **anonymized** candidate list (`L<round>.1`,
+     `L<round>.2`, ...): keep each finding's location, trigger, impact, and
+     proposed fix, and **strip all slot letters, model names, severities, and
+     agreement or vote counts** so Stage 2 is unanchored.
+3. **Stage 2 — Refactor & proportionality tribunal (`findings` mode):** Run
+   [adversarial-review](../adversarial-review/SKILL.md) in `findings` mode on
+   the same `base..HEAD` diff, behavioral Intent, and anonymized candidate
+   list (saved as `packets/L<round>-triage.md` and
+   `reviews/L<round>-triage-<slot>.json`), using three fresh reviewers. Never
+   pass Stage 1 slot attribution, vote counts, earlier rounds, or `ledger.md`.
+4. **Parent adjudication:** Verify each candidate's Stage 2 resolutions
+   (`fix_as_is`, `fix_simpler`, `opt_in_hardening`, `escalate`, `reject`)
+   against the code, callers, and ledger before writing any code, keeping
+   [adversarial-review](../adversarial-review/SKILL.md#4-adjudicate)'s P0/P1
+   bias guard (using the highest rating across Stage 1, Stage 2, and the
+   parent):
+   - A finding fixed earlier but raised again means the fix may be incomplete.
+   - `fix_as_is` / `fix_simpler` -> `fix` (apply the smaller scoped fix and
+     remove any superseded branch workaround in the same commit).
+   - `opt_in_hardening` -> write no code; classify `escalate` (for **Needs
+     human judgment** first) when any reviewer rated it P0 or P1, or `defer`
+     (for **Optional hardening (opt-in)**) when P2 or P3.
+   - `reject` -> `reject` (run a validator first whenever §4.5 requires one).
+   Write all ledger rows for the round and update the review count.
 
 ## 5. Decide
 
@@ -245,19 +275,29 @@ first:
    tightly coupled consequence of the fix, such as a gap that the fix makes
    reachable, may be fixed in the same cycle; record it in the ledger under
    that finding.
-3. Check the fix once for added complexity and hardening cascades. Ask:
+3. Check the fix once for added complexity, unrelated-caller blast radius,
+   superseded workarounds, and hardening cascades. Ask:
    - "Did this fix add a concept, branch, layer, or policy that the established
      defect did not require?"
+   - "Does this fix alter runtime timeouts, retries, or global state for
+     unrelated existing callers in shared utilities (rather than adding a
+     scoped helper or per-RPC route that leaves existing callers unchanged)?"
+   - "Did this fix supersede an earlier workaround added on this branch (for
+     example, a direct reload replacing a fatal cache-delete check)?"
    - "Does this finding expose a secondary flaw inside hardening added earlier
      on this branch (such as a lock, background goroutine, custom timeout or
      budget wrapper, or cache-eviction step) whose fix would stack more
      concurrency, locking, goroutine, or key-schema machinery?"
-   If yes to the second question, do not stack another layer automatically:
-   first check whether removing or simplifying that earlier hardening (together
-   with tests added solely for it on this branch) keeps every approved
-   requirement intact; if removing it conflicts with the approved plan or
-   leaves a reviewer-rated P0/P1 risk unresolved, escalate instead of expanding
-   scope. Otherwise remove only what is unnecessary and in scope, keeping
+   If yes to the second question, do not apply the unrelated-caller change
+   silently: defer (P2/P3) or escalate (P0/P1) it as optional hardening. If
+   yes to the third question, remove the superseded workaround (and any tests
+   added solely for it on this branch) in the same commit. If yes to the
+   fourth question, do not stack another layer automatically: first check
+   whether removing or simplifying that earlier hardening (together with tests
+   added solely for it on this branch) keeps every approved requirement
+   intact; if removing it conflicts with the approved plan or leaves a
+   reviewer-rated P0/P1 risk unresolved, escalate instead of expanding scope.
+   Otherwise remove only what is unnecessary and in scope, keeping
    caller-visible behavior the same (including edge inputs, errors, and side
    effects), and note any kept concern in the ledger. Record the answer under
    the finding. This is a single check, not a new review or loop.
@@ -279,7 +319,9 @@ Escalate instead of spending another cycle when:
 - a finding still recurs after a second fix;
 - closing the finding requires new unapproved infrastructure or concurrency
   machinery (such as distributed locks, new key schemas, or background
-  goroutines) or stacking another layer onto speculative hardening; or
+  goroutines), altering runtime behavior or global state for unrelated
+  existing callers in shared utilities, or stacking another layer onto
+  speculative hardening; or
 - the fix would change scope or behavior that the plan did not approve.
 
 ## 7. Report
@@ -370,6 +412,9 @@ passes."
 | "Review and fix this with 1 cycle at max" | Use 1 fix cycle and reviewer effort `max` without asking, for at most 2 reviews. |
 | A fix for a missing null check also adds a new helper class and a config option | Fail the complexity check. Remove the helper and option, keep the check, rerun the targeted tests, and record it. |
 | Round 2 finds a lease-expiry race in a TTL lock or background goroutine added in cycle 1 and proposes hash-tagged atomic fencing | Backtrack instead of stacking: check whether removing the unapproved lock or goroutine (and tests added solely for it on this branch) keeps approved requirements intact, or escalate the trade-off. |
+| Stage 1 returns 0 surviving findings after checking the ledger | Skip Stage 2, update the review count, and exit clean at step 5. |
+| Stage 1 returns 3 findings across slots A, B, and C, including duplicates and a P1 rating | Cluster duplicates, drop un-evidenced recurrences of earlier ledger rejections, strip all slot letters, model names, severities, and vote counts, and run Stage 2 (`findings` mode) before writing any code. |
+| A cycle 2 fix adds a direct authoritative reload that bypasses the cache, superseding a fatal cache-delete wrapper added earlier on this branch | Remove the obsolete cache-delete wrapper and any branch-only tests added solely for it in the same commit; leave base-revision tests unchanged. |
 | Reviewers show the design cannot meet the requirement | Escalate it as an approach-level problem and stop. |
 | A pipeline run finds an unrelated untracked file | Stop and ask. Never commit it. |
 | The session is reopened after the machine slept during fix cycle 2, with two edited files listed in `In flight` | Keep the edits, check each of the cycle's findings and finish any not yet fixed, then run the gate, commit cycle 2, record it, and continue with a fresh review. |

@@ -3,15 +3,15 @@ name: plan-to-pr
 description: >-
   Run the end-to-end development pipeline for an approved implementation plan:
   a three-model plan review, implementation with tests, deterministic checks,
-  review-fix-loop, a draft pull request, and copilot-review-loop. It ends with
-  a handoff in which a human makes the final call. Starts when asked to run
-  plan-to-pr, the dev loop, or the code factory, and automatically when the
-  top-level session that owns an approved plan begins implementing code
-  changes. Documentation-only or trivial changes take a lighter path. Passes
-  reviewer effort, Copilot review effort, and fix-cycle settings to the skills
-  it calls. Not for
-  subagents, fleet workers, or a single delegated todo, and not when the user
-  says to skip it, for example "without plan-to-pr".
+  review-fix-loop, a draft pull request, copilot-review-loop, and a conditional
+  blind post-Simplify read-only audit before handoff. It ends with a handoff
+  in which a human makes the final call. Starts when asked to run plan-to-pr,
+  the dev loop, or the code factory, and automatically when the top-level
+  session that owns an approved plan begins implementing code changes.
+  Documentation-only or trivial changes take a lighter path. Passes reviewer
+  effort, Copilot review effort, and fix-cycle settings to the skills it calls.
+  Not for subagents, fleet workers, or a single delegated todo, and not when
+  the user says to skip it, for example "without plan-to-pr".
 ---
 
 # Plan to pull request
@@ -141,9 +141,11 @@ reviewer effort, with the plan text inlined in the packet and finding IDs
 - **An approach-level problem or a scope change:** stop and ask the user.
   Changing the plan needs their approval. Adding unapproved infrastructure,
   storage or key schemas, concurrency primitives (such as distributed locks or
-  background goroutines), or operational blackout windows is a scope change,
-  never an in-scope clarification; stop and ask the user (or defer when low
-  priority and no reviewer rated it P0 or P1).
+  background goroutines), cross-package deadline-margin frameworks,
+  operational blackout windows, or changes to unrelated existing callers'
+  runtime behavior in shared utilities is a scope change, never an in-scope
+  clarification; stop and ask the user (or defer as optional hardening when
+  low priority and no reviewer rated it P0 or P1).
 - **Review failure:** stop and report.
 
 ### 3. Implement
@@ -204,16 +206,65 @@ Copilot review effort, PR fix cycles, and reviewer effort.
 
 ### 8. Handoff
 
-1. Report to the user in chat:
+1. **Blind post-Simplify audit (full path, read-only, conditional):** Compute
+   `audit_base` (`simplify committed <sha>`, or pre-round-1 `Head` on
+   `simplify no change`). If **any** fix commit landed after `audit_base`
+   (`git rev-list --count <audit_base>..HEAD > 0`, regardless of line count —
+   never gate on a LOC threshold):
+   - Set `In flight` to `final audit launched, packets/final-audit.md, head <sha>`,
+     save the frozen brief as `packets/final-audit.md`, and launch three
+     fresh, independent read-only subagents in parallel (the three slot models
+     from `adversarial-review` at the resolved reviewer effort) to invoke
+     [surgical-refactoring](../surgical-refactoring/SKILL.md) for analysis
+     only on `base..HEAD` + the behavioral Intent. Save each raw output or
+     failure as `reviews/final-audit-<slot>.md`, then clear `In flight` and
+     record `Final audit: done (head <sha>)` in `state.md` (with degraded
+     status if any slot failed). On resume, reuse saved slot outputs and
+     launch only missing slots.
+   - **Keep the audit blind:** pass only `base..HEAD`, changed files, and
+     behavioral Intent. Never pass `ledger.md`, prior review rounds, or parent
+     rationales into the audit packet.
+   - After all slots finish, reconcile every concrete candidate against the
+     code, callers, and `ledger.md`, and record each decision in
+     `reviews/final-audit.md`. **Never require 2-slot agreement to admit a
+     candidate** — a verified finding from one slot is equally eligible; use
+     agreement only to prioritize.
+   - **Never auto-edit or commit code in Phase 8** (editing after review moves
+     the PR head and can make resolved PR threads misleading). Group verified
+     audit outputs into: (a) verified defects -> **Needs human judgment**;
+     (b) safe contract-preserving cleanups (such as leftover dead code or
+     superseded branch workarounds) -> **Optional cleanups (verified, not
+     auto-applied)**; and (c) hardening trade-offs -> **Needs human judgment**
+     (P0/P1 risk) or **Optional hardening (opt-in)** (P2/P3).
+   - If `git rev-list --count <audit_base>..HEAD == 0` (no post-Simplify fix
+     commits) or on the light path, skip the audit and record
+     `Final audit: skipped (<reason>)` in `state.md`.
+2. Report to the user in chat:
    - the PR link and the exit status of each phase;
-   - the **Needs human judgment** list;
-   - the settings used, and usage counts: adversarial-review rounds with their
-     models and efforts, any degraded rounds, Copilot reviews with their
-     actual efforts, and the fix cycles used;
+   - the **Needs human judgment** list (always placing reviewer-rated P0/P1
+     `opt_in_hardening` risks and verified post-Simplify audit defects first,
+     before low-priority items);
+   - when any optional hardening items were deferred or escalated during the
+     run, a compact **Optional hardening (opt-in)** table (edge case,
+     cost or blast radius, and what the lean PR does today; cross-referencing
+     any P0/P1 risk already listed in **Needs human judgment**) so the human
+     can opt in to any item they want;
+   - when the blind post-Simplify audit found verified safe cleanups, a
+     compact **Optional cleanups (verified, not auto-applied)** list with file
+     paths, source slots, and contracts preserved;
+   - on the full path when fix commits ran after `Simplify once`, one
+     deterministic **Post-Simplify growth** line:
+     `git diff --shortstat <audit_base>..HEAD` plus any non-test code files
+     changed after `audit_base` that were not already changed in
+     `<base>..<audit_base>`;
+   - the settings used, and usage counts: adversarial-review rounds (including
+     Stage 2 triage rounds and any blind final audit) with their models and
+     efforts, any degraded rounds, Copilot reviews with their actual efforts,
+     and the fix cycles used;
    - the run directory path.
-2. Record Outcomes in the state file, set the phase to `done`, and remove the
+3. Record Outcomes in the state file, set the phase to `done`, and remove the
    lock directory.
-3. Stop. The human decides whether the PR is ready and when to merge it.
+4. Stop. The human decides whether the PR is ready and when to merge it.
 
 ## Boundaries
 
@@ -265,5 +316,7 @@ webhook sender", which has 4 todos.
 | The plan has no acceptance criteria | Infer testable ones, record them as inferred, and continue. |
 | Gate A stays red on a failure that the change caused | Stop with no PR and report. |
 | The local loop leaves a valid P1 at the cap | Continue. List it first under Needs human judgment in the PR body. |
+| Fix cycles defer optional cross-cutting hardening (such as global reporter timeout changes or error taxonomies) | Keep the PR lean; list P0/P1 risks first under Needs human judgment and cross-link them with P2/P3 items in an Optional hardening (opt-in) table at Handoff alongside the deterministic post-Simplify diff stat and any newly touched non-test files. |
+| One 12-line fix commit landed after Simplify once on the full path | Run the blind read-only 3-model surgical-refactoring audit on base..HEAD + Intent (excluding ledger.md and without a 2-slot gate); surface verified cleanups or defects at Handoff without auto-editing code. |
 | Another session holds the lock on this branch | Stop and ask. |
 | The session restarts mid-pipeline | Reopen the same session. Resume from the last completed phase after verifying the branch and head; a loop that was running resumes from its own records. |

@@ -84,22 +84,6 @@ A production incident is not required. Credible security, data-integrity,
 concurrency, and dependency-failure paths stay in scope even when they are
 rare.
 
-Weigh rare paths against their operational profile, recovery, and fix cost.
-Keep rare paths that cause silent corruption, security holes, permanent
-double-charges, broken stated contracts (such as a shorter transport timeout
-cutting off a longer RPC contract), or broken hot-path invariants, especially
-when a small local or scoped additive fix closes them without changing
-unrelated callers. Do not inflate rare compound timing or contention edges on
-low-volume manual/admin paths or temporary migration modes into P1 findings
-when ordinary retries converge absolute state or existing failure handling
-already bounds the impact, and closing the edge requires adding or expanding
-infrastructure or concurrency machinery (such as distributed locks, lock
-retention states, new key schemas, background goroutines, custom transaction
-fencing, or blackout windows), altering runtime timeouts, retries, or global
-state for unrelated existing callers in shared utilities, or adding
-cross-package deadline-margin frameworks, process-wide cache refreshers, or
-multi-branch error taxonomies beyond the stated contract.
-
 Do not report:
 
 - style, formatting, or naming preferences;
@@ -109,13 +93,6 @@ Do not report:
 - speculative problems that depend on inputs you cannot show are reachable;
 - guards, configurability, or abstractions for future callers or needs that
   the change does not have;
-- disproportionate hardening (adding or expanding locks, key schemas,
-  background goroutines, fencing, blackout windows, cross-package
-  deadline-margin frameworks, multi-branch error taxonomies beyond Intent, or
-  changes to shared-utility timeouts, retries, or global state affecting
-  unrelated callers) for rare compound or contention edges on low-volume
-  manual/admin or temporary paths when retries converge, existing per-call
-  timeouts suffice, or one conservative error message suffices;
 - a missing test on its own, unless the repository's instructions or an
   explicit Intent requirement require that test; report the defect that the
   test would catch instead;
@@ -124,27 +101,70 @@ Do not report:
   repository;
 - pre-existing problems.
 
+<Change mode only (delete in other modes): Focus on defect and operational-risk
+recall: do not silently suppress a reachable defect or risk only because a
+naive fix looks expensive or touches shared code. Report the concrete problem
+and keep `suggested_fix` minimal and scoped; do not invent unapproved
+infrastructure or concurrency machinery (distributed locks, new key schemas,
+background goroutines, fencing, or blackout windows) or unrelated-caller
+changes in shared utilities when a small local fix, clearer error message, or
+removing earlier speculative branch code suffices. If no small scoped fix
+closes the risk without disproportionate machinery or unrelated-caller changes,
+still report the risk and note that trade-off cleanly in `suggested_fix` so
+Stage 2 adjudication can decide.>
 <Topic mode only (delete in other modes): The target is a plan, design, or set
 of files, not a change. Read "the change" above as the target: report problems
 in it whether or not code exists yet, including problems already present in
 named files, and point to a section, step, or file instead of affected code.
 Report flaws, contradictions, risks, missing requirements, and infeasible
 steps, each with a concrete scenario of what happens and what goes wrong. Use
-a scenario that the target's stated requirements allow.>
-<Findings mode only (delete in other modes): Judge each listed finding on its
-own merits. A finding can be `valid` (technically reachable) yet
-`worth_addressing: false` when its operational impact is low (such as a rare
-timing or contention edge on a low-volume manual/admin or temporary path where
-retries converge) and the proposed fix alters runtime timeouts, retries, or
-global state for unrelated existing callers in shared utilities, or adds or
-expands disproportionate machinery (locks, key schemas, goroutines,
-deadline-margin frameworks, or multi-branch error taxonomies beyond the stated
-contract) — or when removing the speculative hardening that created the edge,
-or clarifying an error message without new locking state, is simpler than
-stacking more machinery on it. Return exactly one assessment per input ID,
-using `uncertain` when the evidence is thin; the 0.5 confidence floor below
-applies only to additional findings. Report additional problems only if they
-are P0 or P1.>
+a scenario that the target's stated requirements allow. Do not propose adding
+unapproved infrastructure or concurrency machinery, or changing unrelated
+callers' runtime behavior in shared utilities, for rare manual/admin or
+temporary-path edges where retries converge or existing error handling bounds
+impact.>
+<Findings mode only (delete in other modes): Apply a proportionality and
+surgical-refactoring lens to every listed finding against the actual code and
+Intent. Always separate the underlying defect from the finding's proposed fix,
+and assign one exact `resolution` per input ID:
+- `fix_as_is` (`verdict: "valid"`, `worth_addressing: true`): the defect is
+  real and worth fixing now, and the proposed fix is already small, local, or
+  scoped/additive without altering unrelated callers. Keep credible security,
+  tenant-isolation, data-integrity, silent-false-success (such as unchecked
+  response confirmations or recovered-panic nil returns), broken stated
+  contracts, and hot-path invariants here; never dismiss a small local
+  fail-closed fix as speculative hardening.
+- `fix_simpler` (`verdict: "valid"`, `worth_addressing: true`): the underlying
+  defect is real and worth fixing now (including a pre-existing window made
+  higher-impact by a new external write or broken contract), BUT the finding's
+  proposed fix is over-engineered, alters unrelated existing callers in shared
+  utilities, or stacks machinery onto earlier branch hardening. Never set
+  `worth_addressing: false` solely because the finding proposed a bloated fix
+  (such as a distributed lock, new key schema, or global timeout change) when
+  a smaller local or scoped additive fix (such as a direct cache-bypass read
+  or per-RPC client route) or removing superseded/speculative branch code
+  cleanly closes the defect. Put that smaller fix (and any superseded branch
+  code to delete) in `suggested_fix`.
+- `opt_in_hardening` (`verdict: "valid"`, `worth_addressing: false`): the
+  underlying risk is real (never falsely mark it `invalid`), AND no small
+  local or scoped fix closes it without adding or expanding unapproved
+  machinery (distributed locks, lock-retention states, new key schemas,
+  background goroutines, custom fencing, blackout windows, cross-package
+  deadline-margin frameworks, or multi-branch error taxonomies beyond Intent)
+  or altering runtime timeouts, retries, or global state for unrelated
+  existing callers in shared utilities, on a low-volume manual/admin or
+  temporary path where retries converge or existing error handling already
+  bounds impact. Leave `suggested_fix` empty and state the residual risk, how
+  the lean path bounds it, and the blast radius or cost in `rationale`.
+- `escalate` (`verdict: "uncertain"` or `"valid"`, `worth_addressing: false`):
+  an external deployment fact or product decision is missing and blocks
+  deciding.
+- `reject` (`verdict: "invalid"`, `worth_addressing: false`): disproved by
+  existing guards or code, mock-only/unreachable, or pre-existing with no new
+  impact.
+Return exactly one assessment per input ID; the 0.5 confidence floor below
+applies only to `additional_findings`. Report `additional_findings` only if
+they are P0 or P1.>
 
 Severity:
 
@@ -285,11 +305,12 @@ Findings to assess:
       "input_id": "C1.2",
       "verdict": "valid | invalid | uncertain",
       "worth_addressing": true,
+      "resolution": "fix_as_is | fix_simpler | opt_in_hardening | escalate | reject",
       "priority": 2,
       "confidence": 0.0,
-      "rationale": "Why, in at most 3 sentences",
+      "rationale": "Why (and for opt_in_hardening, the residual risk, lean bound, and cost), in at most 4 sentences",
       "evidence": ["path:line and what it shows"],
-      "suggested_fix": "Only when valid and worth addressing"
+      "suggested_fix": "Only for fix_as_is or fix_simpler (the smaller scoped fix and any superseded branch code to delete)"
     }
   ],
   "additional_findings": []

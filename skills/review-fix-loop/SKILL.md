@@ -4,13 +4,14 @@ description: >-
   Harden the current code change locally before a pull request. Runs the
   repository's unit tests and fast checks first, then one behavior-preserving,
   three-model simplification pass with surgical-refactoring, then iterates
-  adversarial-review, verification, test-first fixes, and commits for up to
-  the configured number of fix cycles (1 to 3, default 3), with every fix
-  re-reviewed by fresh reviewers. Stops early
-  when a review finds nothing worth fixing, and escalates when the cap is
-  reached or progress stalls. Use when asked to review and fix, harden,
-  polish, or iterate on a change locally, or when plan-to-pr reaches its local
-  review phase. Does not push or open pull requests.
+  two-stage adversarial-review (high-recall defect discovery followed by an
+  anonymized refactor and proportionality tribunal), verification, test-first
+  fixes, and commits for up to the configured number of fix cycles (1 to 3,
+  default 3), with every fix re-reviewed by fresh reviewers. Stops early when
+  a review finds nothing worth fixing, and escalates when the cap is reached
+  or progress stalls. Use when asked to review and fix, harden, polish, or
+  iterate on a change locally, or when plan-to-pr reaches its local review
+  phase. Does not push or open pull requests.
 ---
 
 # Review-fix loop
@@ -200,18 +201,47 @@ Otherwise:
    `In flight`. If no candidate was applied, record `simplify no change` and
    clear `In flight`.
 
-## 4. Review and adjudicate
+## 4. Review and adjudicate (two-stage)
 
-Run [adversarial-review](../adversarial-review/SKILL.md) in `change` mode on
-the base to `HEAD`, with fresh reviewers and finding IDs `L<round>.<n>`. It
-records the round in `In flight` and writes the round's ledger rows; then
-update the review count.
+Separate defect hunting from proportionality and simplification so reviewers
+never self-censor real risks and the parent never writes bloated hardening
+first:
 
-- Pass the intent to the reviewers. Never pass earlier rounds.
-- Adjudicate against the ledger as adversarial-review describes:
-  - A finding rejected earlier with evidence stays rejected unless it brings
-    new evidence.
-  - A finding fixed earlier but raised again means the fix may be incomplete.
+1. **Stage 1 — Correctness finder (`change` mode):** Run
+   [adversarial-review](../adversarial-review/SKILL.md) in `change` mode on
+   the base to `HEAD`, with fresh reviewers and finding IDs `L<round>.<n>`.
+   Pass the behavioral Intent; never pass earlier rounds or the ledger. If
+   Stage 1 returns a review failure, stop at step 5.
+2. **Parent prep (read-only, before writing any code):** Cluster duplicate
+   Stage 1 findings by root cause and check the ledger:
+   - Drop any exact recurrence of an earlier ledger `reject` that brings no
+     new evidence (record the recurrence in the ledger).
+   - **Fast path:** if 0 candidate findings survive, skip Stage 2, update the
+     review count, and go directly to step 5.
+   - Otherwise, prepare an **anonymized** candidate list (`L<round>.1`,
+     `L<round>.2`, ...): keep each finding's location, trigger, impact, and
+     proposed fix, and **strip all slot letters, model names, severities, and
+     agreement or vote counts** so Stage 2 is unanchored.
+3. **Stage 2 — Refactor & proportionality tribunal (`findings` mode):** Run
+   [adversarial-review](../adversarial-review/SKILL.md) in `findings` mode on
+   the same `base..HEAD` diff, behavioral Intent, and anonymized candidate
+   list (saved as `packets/L<round>-triage.md` and
+   `reviews/L<round>-triage-<slot>.json`), using three fresh reviewers. Never
+   pass Stage 1 slot attribution, vote counts, earlier rounds, or `ledger.md`.
+4. **Parent adjudication:** Verify each candidate's Stage 2 resolutions
+   (`fix_as_is`, `fix_simpler`, `opt_in_hardening`, `escalate`, `reject`)
+   against the code, callers, and ledger before writing any code, keeping
+   [adversarial-review](../adversarial-review/SKILL.md#4-adjudicate)'s P0/P1
+   bias guard (using the highest rating across Stage 1, Stage 2, and the
+   parent):
+   - A finding fixed earlier but raised again means the fix may be incomplete.
+   - `fix_as_is` / `fix_simpler` -> `fix` (apply the smaller scoped fix and
+     remove any superseded branch workaround in the same commit).
+   - `opt_in_hardening` -> write no code; classify `escalate` (for **Needs
+     human judgment** first) when any reviewer rated it P0 or P1, or `defer`
+     (for **Optional hardening (opt-in)**) when P2 or P3.
+   - `reject` -> `reject` (run a validator first whenever §4.5 requires one).
+   Write all ledger rows for the round and update the review count.
 
 ## 5. Decide
 
@@ -382,6 +412,8 @@ passes."
 | "Review and fix this with 1 cycle at max" | Use 1 fix cycle and reviewer effort `max` without asking, for at most 2 reviews. |
 | A fix for a missing null check also adds a new helper class and a config option | Fail the complexity check. Remove the helper and option, keep the check, rerun the targeted tests, and record it. |
 | Round 2 finds a lease-expiry race in a TTL lock or background goroutine added in cycle 1 and proposes hash-tagged atomic fencing | Backtrack instead of stacking: check whether removing the unapproved lock or goroutine (and tests added solely for it on this branch) keeps approved requirements intact, or escalate the trade-off. |
+| Stage 1 returns 0 surviving findings after checking the ledger | Skip Stage 2, update the review count, and exit clean at step 5. |
+| Stage 1 returns 3 findings across slots A, B, and C, including duplicates and a P1 rating | Cluster duplicates, drop un-evidenced recurrences of earlier ledger rejections, strip all slot letters, model names, severities, and vote counts, and run Stage 2 (`findings` mode) before writing any code. |
 | A cycle 2 fix adds a direct authoritative reload that bypasses the cache, superseding a fatal cache-delete wrapper added earlier on this branch | Remove the obsolete cache-delete wrapper and any branch-only tests added solely for it in the same commit; leave base-revision tests unchanged. |
 | Reviewers show the design cannot meet the requirement | Escalate it as an approach-level problem and stop. |
 | A pipeline run finds an unrelated untracked file | Stop and ask. Never commit it. |

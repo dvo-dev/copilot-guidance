@@ -48,10 +48,20 @@ flowchart TD
 If a reviewer slot fails after retry, the round continues with the other
 slots and is labeled degraded. If every slot fails, the round is a review
 failure, not a clean review. Reviewer output is treated as a hypothesis until
-the parent verifies it. Reviewers and adjudication weigh rare paths against
-operational profile, recovery, and unrelated-caller blast radius, filtering
-noisy or impractical hardening out of automatic fixes and surfacing it as
-opt-in choices instead.
+the parent verifies it.
+
+- **`change` mode (Stage 1):** focuses on defect and operational-risk recall
+  without silently suppressing reachable risks.
+- **`findings` mode (Stage 2 tribunal):** evaluates anonymized Stage 1
+  findings, external PR review findings, or reviewer asks on an inline ADR/RFC
+  with a proportionality and `surgical-refactoring` lens. Each slot separates
+  defect validity from the proposed fix and assigns `fix_as_is`,
+  `fix_simpler`, `opt_in_hardening`, `escalate`, or `reject`.
+- **Adjudication:** `fix_as_is` and `fix_simpler` become verified fixes
+  (deleting superseded branch workarounds in the same commit). Valid
+  `opt_in_hardening` risks write no code: reviewer-rated P0/P1 items escalate
+  first under **Needs human judgment** (cross-linked to the opt-in trade-off),
+  while P2/P3 items defer into **Optional hardening (opt-in)**.
 
 The parent marks a round saved only after every slot has a saved result or
 recorded failure, including unavailable slots. On resume, it checks those

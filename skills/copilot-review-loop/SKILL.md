@@ -251,15 +251,17 @@ bash <skill-dir>/scripts/review-threads.sh OWNER/REPO <pr>
 
 ### 3.4 Triage with peer review
 
-Run [adversarial-review](../adversarial-review/SKILL.md) in `findings` mode.
+Run [adversarial-review](../adversarial-review/SKILL.md) in `findings` mode
+(Stage 2 refactor and proportionality tribunal) on each finding's original
+Copilot text and location (never earlier replies) at the reviewer effort.
 
-- Give it each finding's original Copilot text and location, never earlier
-  replies, and pass the reviewer effort setting.
-- Adjudicate each finding into fix, reject, defer, or escalate, then record
-  `review <k> triaged` in Progress.
-- Do this on every review the loop waits for. The final review that step 3.8
-  requests is not triaged.
-- If adversarial-review reports a review failure, stop and post the summary.
+- Adjudicate each `resolution` (`fix_as_is`, `fix_simpler`,
+  `opt_in_hardening`, `escalate`, `reject`) into fix, reject, defer, or
+  escalate, then record `review <k> triaged`: fix `fix_as_is`/`fix_simpler`
+  in step 3.6; for `opt_in_hardening`, write no code and escalate P0/P1 (Needs
+  human judgment) or defer P2/P3 (Optional hardening).
+- Run on every awaited review (not the step 3.8 final review). On review
+  failure, stop and post the summary.
 
 ### 3.5 Classify CI failures
 
@@ -290,22 +292,18 @@ unless the plan's scope is CI. Never weaken checks to get green.
 
 ### 3.6 Fix cycle
 
-Run this step when there are fix items or failures caused by the change. It
-is fix cycle k, so the last one allowed is fix cycle N. Set `In flight` to
-`fix cycle <k> for <IDs>, touching <paths>`, adding each path before changing
-that file.
+Run this step when there are fix items or failures caused by the change (cycle
+`k`, up to `N`). Set `In flight` to `fix cycle <k> for <IDs>, touching <paths>`,
+adding each path before editing.
 
 1. Fix each item, highest severity first, with a failing test first when
    practical.
-2. Apply the complexity, blast-radius, superseded-workaround, and
-   backtracking check from
-   [review-fix-loop](../review-fix-loop/SKILL.md#6-fix-cycle): never alter
-   unrelated callers' runtime timeouts, retries, or global state in shared
-   utilities, and never stack unapproved or disproportionate hardening onto
-   earlier branch hardening. Remove any earlier branch workaround (and
-   branch-only tests added solely for it) superseded by a new fix in the same
-   commit; otherwise backtrack or defer (P2/P3) / escalate (P0/P1) as
-   optional hardening instead of expanding scope.
+2. Apply the complexity, blast-radius, superseded-workaround, and backtracking
+   check from [review-fix-loop](../review-fix-loop/SKILL.md#6-fix-cycle): never
+   alter unrelated callers' shared runtime behavior or stack unapproved
+   hardening onto branch hardening; remove superseded branch workarounds (and
+   branch-only tests solely for them) in the same commit, or defer/escalate as
+   optional hardening.
 3. Run the local gates.
 4. Commit the explicit paths as `Address Copilot review findings (cycle <k>)`.
    The commit body lists only the finding IDs, for example

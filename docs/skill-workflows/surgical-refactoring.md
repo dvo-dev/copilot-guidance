@@ -3,8 +3,11 @@
 [Back to the code factory map](../skill-workflows.md) |
 [Canonical skill source](../../skills/surgical-refactoring/SKILL.md)
 
-This skill runs during the local simplify pass when the factory needs a smaller
-design before external review.
+This skill runs in read-only analysis mode both during `review-fix-loop`'s
+`Simplify once` pass (before review) and during `plan-to-pr` Phase 8's
+conditional blind post-Simplify audit (when any fix commit landed after
+`Simplify once`). It can also be invoked directly when an implementation needs
+a smaller design.
 
 **Use it when:** duplicate logic, helpers, wrappers, or an API shape needs a
 smaller design without a contract change.

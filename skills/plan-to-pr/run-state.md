@@ -61,6 +61,7 @@ laptop, a restart, or a stopped turn, without repeating or skipping a step.
 - PR loop: <not started | running | done: exit reason> · reviews <n> · fix cycles <n>/<M> · last Copilot review <ID or none>
 - Pushed by this run: <short SHAs, or none>
 - Final review: <effort and head, or none>
+- Final audit: <not run | skipped (<reason>) | done (head <sha>)>
 - Summary comment: <ID, or none>
 - In flight: <the step under way, or none>
 
@@ -78,11 +79,16 @@ must not run twice, from just before it starts until its result is recorded:
   recorded.
 - `round L2 launched, packets/L2.md, head <sha>`, then `round L2 saved` only
   once every participating slot has a saved raw result or recorded terminal
-  failure, and any unavailable slots are recorded. Account for all configured
-  slots (A, B, and C by default); a missing output is not a recorded failure.
-  Save these records as
+  failure, and any unavailable slots are recorded (and identically
+  `round L2-triage launched, packets/L2-triage.md, head <sha>` /
+  `round L2-triage saved` for Stage 2 triage in `review-fix-loop`). Account
+  for all configured slots (A, B, and C by default); a missing output is not a
+  recorded failure. Save these records as
   [adversarial-review](../adversarial-review/SKILL.md#3-launch-the-reviewers)
   describes. Cleared when the round's ledger rows are written.
+- `final audit launched, packets/final-audit.md, head <sha>` for Phase 8's
+  blind post-Simplify `surgical-refactoring` audit. Cleared once
+  `reviews/final-audit-<slot>.md` and `reviews/final-audit.md` are recorded.
 - `fix cycle 2 for L2.1, L2.3, touching <paths>`. Add each path before
   changing it. Cleared when the cycle's commit is recorded, or for
   copilot-review-loop, its push.
@@ -181,6 +187,11 @@ stays unresolved.
      path is on its list; if any is not, stop and ask, and never discard work.
      Then check each of the cycle's findings against the code, fix the ones
      not yet fixed, and run the gate and commit as the loop describes.
+   - A final audit: if `reviews/final-audit.md` is missing, reuse the saved
+     `packets/final-audit.md` and any saved `reviews/final-audit-<slot>.md`
+     results or failures, launch only missing slots, then reconcile against
+     code, callers, and `ledger.md` without editing code, record
+     `Final audit: done (head <sha>)`, and clear `In flight`.
    - A Copilot review request: see copilot-review-loop's "Resume".
 4. Continue as the loop's "Resume" section describes. Waits get a fresh time
    budget.

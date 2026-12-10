@@ -28,7 +28,9 @@ directory, commits on the feature branch, a push, a draft PR, review requests,
 one re-run of each failed CI run, thread replies and resolutions, and a
 summary comment. It authorizes nothing else. The pipeline never merges
 the PR, marks it ready, approves it, force-pushes, or pushes to the default
-branch.
+branch. Load any delegated skill you consult or invoke via the host's skill
+tool (or read its `SKILL.md` to EOF if unavailable; never partially slice
+`SKILL.md`); read non-skill files directly.
 
 ## Trigger
 

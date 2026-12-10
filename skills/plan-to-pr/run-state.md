@@ -22,7 +22,9 @@ laptop, a restart, or a stopped turn, without repeating or skipping a step.
   reopen the same session and ask it to continue, or invoke the same skill
   again. Another session cannot see the records, so it would start a new run.
 - A run's ID is its start time in UTC, as `YYYYMMDDTHHMMSSZ`. "Since the run
-  began" means since that time.
+  began" means since that time. Get every UTC timestamp from
+  `date -u +%Y-%m-%dT%H:%M:%SZ` (deriving the run ID from it); never estimate
+  or round timestamps.
 - When a loop starts, it reads `state.md` and takes the first matching row:
 
   | `state.md` | Action |

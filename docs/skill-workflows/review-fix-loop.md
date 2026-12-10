@@ -28,7 +28,7 @@ flowchart TD
     B -->|Pass| E{{"Invoke <a href='https://github.com/dvo-dev/copilot-guidance/blob/main/docs/skill-workflows/surgical-refactoring.md'>surgical-refactoring</a><br/>and consume candidates"}}
     E --> F("Verify candidates, decide<br/>apply, keep, or approve;<br/>rerun gate and commit")
     F --> G1{{"Stage 1: Invoke <a href='https://github.com/dvo-dev/copilot-guidance/blob/main/docs/skill-workflows/adversarial-review.md'>adversarial-review</a><br/>(change: high-recall finder)"}}
-    G1 --> PREP("Parent prep: deduplicate,<br/>drop prior rejects, strip<br/>slots, severities, and votes")
+    G1 --> PREP("Parent prep: deduplicate,<br/>drop unchanged prior rejects/defers/escalates,<br/>strip slots, severities, and votes")
     PREP --> S1DEC{"Surviving<br/>candidates?"}
     S1DEC -->|Review failure| J(["Stop and report"])
     S1DEC -->|0 surviving| I(["Done"])

@@ -224,8 +224,11 @@ evidence.
    every slot with a result lists under `not_reviewed`: nobody reviewed it.
 2. **Check the ledger** when the caller keeps one, and the ledgers of earlier
    runs on the same branch:
-   - A finding rejected earlier with evidence stays rejected unless it brings
-     new evidence.
+   - A prior `reject`, `defer`, or `escalate` keeps its disposition when the
+     affected code is unchanged, it brings no new evidence or materially
+     simpler scoped fix, and (for prior `defer`) no reviewer newly rates it P0
+     or P1 (a new P0/P1 rating requires re-adjudication and upgrades `defer`
+     to `escalate` rather than staying deferred).
    - A finding fixed earlier but raised again means the fix may be incomplete;
      investigate it.
 3. **Verify.** Read the cited code at the reviewed revision and trace the

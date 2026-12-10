@@ -25,7 +25,10 @@ structure the change does not need, so reviewers do not harden it. Every fix
 gets a fresh review, so the loop never ends on unreviewed work.
 
 Respect the host repository's instructions, safety rules, and approval gates.
-Fixes must stay within the scope the user or plan approved.
+Fixes must stay within the scope the user or plan approved. Load any delegated
+skill you consult or invoke via the host's skill tool (or read its `SKILL.md`
+to EOF if unavailable; never partially slice `SKILL.md`); read non-skill files
+directly.
 
 ## Inputs and scope
 
@@ -214,8 +217,12 @@ first:
    Stage 1 returns a review failure, stop at step 5.
 2. **Parent prep (read-only, before writing any code):** Cluster duplicate
    Stage 1 findings by root cause and check the ledger:
-   - Drop any exact recurrence of an earlier ledger `reject` that brings no
-     new evidence (record the recurrence in the ledger).
+   - Drop any exact recurrence of an earlier ledger `reject`, `defer`, or
+     `escalate` when the affected code is unchanged, it brings no new evidence
+     or materially simpler scoped fix, and (for prior `defer`) no reviewer
+     newly rates it P0 or P1 (otherwise keep it for Stage 2—a P0/P1 rating
+     upgrades `defer` to `escalate` instead of staying deferred). Record each
+     dropped recurrence in the ledger.
    - **Fast path:** if 0 candidate findings survive, skip Stage 2, update the
      review count, and go directly to step 5.
    - Otherwise, prepare an **anonymized** candidate list (`L<round>.1`,

@@ -58,11 +58,14 @@ Every fix is followed by a fresh Stage 1 review. The simplification pass runs
 once, before the initial review, using the same three reviewer slots. Each
 review round splits high-recall defect discovery (Stage 1 `change` mode) from
 proportionality and refactoring triage (Stage 2 `findings` mode on anonymized
-candidates; skipped when 0 candidates survive). Fix cycles implement only
-`fix_as_is` and `fix_simpler` items, remove earlier branch workarounds
-superseded by a new fix in the same commit, backtrack instead of stacking
-machinery onto speculative hardening, and leave `opt_in_hardening` items
-unimplemented for handoff.
+candidates; skipped when 0 candidates survive). Parent adjudication keeps
+user-confirmed Intent constraints immutable across rounds, verifies
+`suggested_fix` semantics rather than blindly counting labels, implements only
+complete in-scope `fix_as_is` and `fix_simpler` items (removing superseded
+branch workarounds in the same commit), weighs backtracking earlier fix commits
+when confirmation rounds flag cycle-introduced code (including at the cap),
+leaves `opt_in_hardening` items unimplemented for handoff, and reports a
+deterministic **Post-Simplify growth** line whenever post-Simplify fixes land.
 
 ## Delegated skill flows
 

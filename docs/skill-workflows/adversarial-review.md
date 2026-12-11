@@ -57,11 +57,16 @@ the parent verifies it.
   with a proportionality and `surgical-refactoring` lens. Each slot separates
   defect validity from the proposed fix and assigns `fix_as_is`,
   `fix_simpler`, `opt_in_hardening`, `escalate`, or `reject`.
-- **Adjudication:** `fix_as_is` and `fix_simpler` become verified fixes
+- **Adjudication:** parent verifies each slot's actual `suggested_fix` text
+  against code, callers, and immutable Intent constraints (reclassifying
+  non-code rollout gates as `escalate` and never auto-editing files declared
+  unchanged in Intent). `fix_as_is` and `fix_simpler` become verified fixes
+  only when they close the defect across supported paths within Intent
   (deleting superseded branch workarounds in the same commit). Valid
-  `opt_in_hardening` risks write no code: reviewer-rated P0/P1 items escalate
-  first under **Needs human judgment** (cross-linked to the opt-in trade-off),
-  while P2/P3 items defer into **Optional hardening (opt-in)**.
+  `opt_in_hardening` risks (bounded impact plus a scope boundary) write no
+  code: reviewer-rated P0/P1 items escalate first under **Needs human
+  judgment** (cross-linked to the opt-in trade-off), while P2/P3 items defer
+  into **Optional hardening (opt-in)**.
 
 The parent marks a round saved only after every slot has a saved result or
 recorded failure, including unavailable slots. On resume, it checks those

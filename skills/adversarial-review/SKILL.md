@@ -131,7 +131,10 @@ The packet contains:
 - the objective, the mode, and the exact target: immutable SHAs, the diff
   commands to run, and the changed and untracked files; or the inline topic or
   findings text;
-- the intent, labeled "claims to verify, not facts";
+- the intent, labeled "claims to verify, not facts" — keep user-confirmed
+  Intent constraints immutable across rounds unless the user explicitly
+  revises them; never silently drop an explicit unchanged/out-of-scope
+  constraint in a later round;
 - where to find the repository's review rules: agent instruction files such as
   `AGENTS.md`, `CLAUDE.md`, `.github/copilot-instructions.md`, path-specific
   instruction files for the changed paths, `REVIEW.md`, and contributing
@@ -239,47 +242,53 @@ evidence.
    established and whether a fix is worth it now. In `findings` mode, each
    slot advises with `resolution` (`fix_as_is`, `fix_simpler`,
    `opt_in_hardening`, `escalate`, or `reject`); verify each resolution
-   against code and callers rather than auto-accepting or auto-vetoing it.
-   Weigh the smallest fix that keeps the contracts against what it adds:
-   branches, state, layers, places that hold policy, and review effort for
-   humans.
+   against code, callers, and the slot's actual `suggested_fix` text rather
+   than blindly counting JSON labels. If a slot marks `fix_as_is` or
+   `fix_simpler` while proposing an operational rollout gate, external check,
+   or follow-up outside the change, treat its advice as `escalate`. Weigh the
+   smallest fix that keeps the contracts against what it adds: branches,
+   state, layers, places that hold policy, and review effort for humans.
    - **fix:** established, in scope, and worth changing now (`fix_as_is` or
      `fix_simpler`) — including broken stated contracts, security or
      tenant-isolation gaps, silent corruption or false success, hot-path bugs,
      and small scoped or additive helpers in shared packages that leave
-     unrelated callers unchanged. When a finding identifies a real defect but
-     proposes bloated machinery or an unrelated-caller edit, fix the defect
-     using the simpler scoped fix (`fix_simpler`) and remove any superseded
-     branch workaround in the same commit. Never classify as `fix` when
-     closing the finding requires new or expanded infrastructure or
-     concurrency machinery that the approved plan did not authorize (such as
-     distributed locks, lock-retention states, new storage or key schemas,
-     background goroutines, custom transaction fencing, or blackout windows),
-     altering runtime timeouts, retries, or global state for unrelated existing
-     callers in shared utilities, or adding cross-package deadline-margin
-     frameworks or multi-branch error taxonomies beyond the stated contract;
-     either backtrack by removing or simplifying earlier speculative hardening
-     that created the edge, `defer` (when no reviewer rated it P0/P1), or
-     `escalate` (when any reviewer rated it P0/P1, so the risk reaches Needs
-     human judgment first alongside the opt-in trade-off).
+     unrelated callers unchanged. When a finding identifies a real defect
+     (including a pre-existing window made higher-impact by this change) but
+     proposes bloated machinery or an unrelated-caller edit, use `fix_simpler`
+     when either a smaller scoped fix closes the defect across supported paths
+     within Intent or reverting earlier speculative/superseded branch code
+     eliminates the introduced flaw and restores Intent (deleting superseded
+     branch code in the same commit). Never classify as `fix` for a lossy
+     partial workaround (such as a one-shot signal dropped by sibling paths),
+     or when closing the finding crosses a scope boundary: unapproved
+     cross-request coordination, schema, or operational machinery (such as
+     locks, background workers, new cache/storage schemas, or deadline-margin
+     plumbing), altering shared runtime behavior for unrelated callers, or
+     modifying a file or boundary explicitly declared unchanged in Intent.
+     When impact is bounded (by existing recovery, convergence, sibling
+     behavior, or low operational exposure — never security, tenant isolation,
+     or broken stated contracts) and no small scoped fix closes it without
+     crossing a scope boundary, either backtrack earlier speculative branch
+     code that created the edge, `defer` (when no reviewer rated it P0/P1 and
+     no Intent boundary is violated), or `escalate` (when any reviewer rated
+     it P0/P1 or an explicit Intent constraint must be revisited).
    - **reject:** disproved, or not established after a scoped check of the
      trigger. Record which one, and cite the code (`path:line`) or fact. Not
      established does not mean impossible.
-   - **defer:** valid but low value or out of scope (including
+   - **defer:** valid but low value or out of scope (including bounded-impact
      `opt_in_hardening` with no reviewer P0/P1). Record a follow-up only when
      a real condition would make it worth doing; for intentionally skipped
-     optional hardening, note the edge case, cost or blast radius, and what
-     the lean change does today so the caller can list it for human opt-in.
+     optional hardening, note the residual risk, what bounds it, and the scope
+     cost so the caller can list it for human opt-in.
    - **escalate:** needs human judgment, such as a product or approach
-     decision, an ambiguous requirement, a consequential risk that cannot be
-     verified, or a reviewer-rated P0/P1 `opt_in_hardening` finding whose fix
-     would require disproportionate or unapproved hardening, or altering
-     unrelated existing callers' runtime behavior in shared utilities. Put
-     these P0/P1 risks first under **Needs human judgment** (and cross-link
-     the opt-in trade-off) rather than treating a P0/P1 risk as merely
-     optional. Name the missing fact, decision, or trade-off (such as
-     accepting a retry-convergent residual risk, removing speculative
-     hardening, or opting into the added machinery).
+     decision, an ambiguous requirement, an operational rollout gate, a
+     consequential risk that cannot be verified, a finding whose fix would
+     break an explicit unchanged/out-of-scope Intent constraint, or a
+     reviewer-rated P0/P1 `opt_in_hardening` finding. Put these P0/P1 risks
+     first under **Needs human judgment** (cross-linking the opt-in trade-off)
+     rather than treating them as merely optional. Name the missing fact,
+     decision, or trade-off (accepting the bounded residual risk, reverting
+     speculative branch code, or opting into the scope expansion).
 5. **Guard against bias.**
    - Agreement between slots can move a finding earlier in your checks. It is
      not proof, and it does not raise severity. A finding from one slot is not
@@ -397,10 +406,10 @@ C: incorrect."
 | A reviewer rated a finding P1, the parent rates it P2, and the validator is uncertain | The reviewer's P1 counts. Fix or escalate; do not reject it. |
 | A finding asks for a missing test, and no wrong behavior, repository test rule, or Intent test requirement is named | Reject as not established. A missing test alone is not a defect. |
 | A valid finding needs a new option or layer, and the only caller does not need it | Defer, or fix it locally if a small fix keeps the contract. Do not add the layer. |
-| A reviewer rates a rare contention edge on a manual admin RPC as P1 and proposes a distributed lock and new key schema not in the approved plan | Do not silently fix by adding unapproved infrastructure. Escalate with the trade-off (accept retry-convergent residual risk vs. approve locking), or apply a small local fix if one closes it. |
-| A finding exposes a secondary race inside newly added speculative hardening (such as a background write goroutine or TTL lock) and proposes stacking atomic fencing on top | Do not stack more machinery automatically. Prefer simplifying or removing the speculative hardening if approved requirements allow, or escalate the trade-off. |
-| A finding proposes shortening a shared exception reporter's timeout across all service endpoints to preserve a response margin on one manual admin RPC | Do not silently alter unrelated callers' runtime behavior in shared utilities. Classify `opt_in_hardening`: defer (P2/P3) for Optional hardening, or escalate (P0/P1) first under Needs human judgment with its blast radius. |
-| A finding identifies a real stale-cache race or broken RPC timeout contract, but proposes an over-engineered distributed lock or a global timeout change affecting unrelated callers | Separate the defect from the bloated proposal: classify `fix_simpler` (`worth_addressing: true`) with the smaller scoped fix (such as a direct cache-bypass read or per-RPC client route) and delete any superseded branch workaround in the same commit. |
+| A reviewer labels a P1 finding `fix_as_is` while its `suggested_fix` proposes a rollout gate keeping an Intent-frozen file unchanged, and another slot proposes a lossy one-shot workaround inside that frozen file | Reclassify the rollout-gate slot as `escalate`, reject the frozen-file workaround, and `escalate` (P1) without editing the frozen file or dropping the freeze from later Intent packets. |
+| A finding exposes a secondary race inside newly added speculative hardening and proposes stacking more machinery on top | Do not stack machinery automatically. Prefer reverting or simplifying that speculative hardening (or escalating the trade-off) if approved requirements allow. |
+| A finding proposes changing shared runtime behavior for unrelated callers or adding unapproved machinery for a risk whose impact is already bounded by recovery, convergence, sibling behavior, or low exposure | Classify `opt_in_hardening`: defer (P2/P3) for Optional hardening, or escalate (P0/P1) first under Needs human judgment with its scope cost. |
+| A finding identifies a real defect or broken contract, but proposes over-engineered machinery or an unrelated-caller edit when a smaller scoped fix closes it across supported paths within Intent | Classify `fix_simpler` (`worth_addressing: true`) with the smaller scoped fix and delete any superseded branch workaround in the same commit. |
 | A finding identifies a stale-cache race or shorter transport timeout on a new RPC, and fixing it needs a small additive helper or RPC-scoped route in a shared package without changing existing callers | Fix it normally. Scoped or additive changes that preserve existing callers' behavior are in scope. |
 | The user asks to adjudicate three reviewer hardening suggestions on an ADR with no code diff yet | Run `findings` mode with the ADR inlined under `Document:` in the Target block and adjudicate each suggestion with the same proportionality and blast-radius rules. |
 | `HEAD`, the status, or the content fingerprint changed while the reviewers ran | Discard the round and run it once more. Stop and report if it happens again. |

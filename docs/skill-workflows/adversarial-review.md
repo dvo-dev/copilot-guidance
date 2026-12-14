@@ -84,7 +84,7 @@ balance unchanged at $40 from an opening balance of $100.
 
 - **Mode:** `change`
 - **Target:** `base...head` at synthetic SHA `abc1234`
-- **Reviewers:** Claude Opus 5.5, xhigh; GPT-6.2 Astra, xhigh; Gemini 4 Neon,
+- **Reviewers:** Claude Opus 5.5, xhigh; GPT-6.3 Astra, xhigh; Gemini 4 Neon,
   xhigh
 - **Verdicts:** Slot A found one blocking issue; Slot B found the same issue
   and one scope question; Slot C found the same blocking issue.

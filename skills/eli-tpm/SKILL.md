@@ -484,7 +484,7 @@ against production practicality.
 
 - **Source inspected:** synthetic rev `abc1234` (tests inspected, not run).
 - **Adversarial review:** 1-round `topic` review (`claude-opus-5.5`,
-  `gpt-6.2-astra`, `gemini-4-neon` at `xhigh`): 1 P1 fix applied (added
+  `gpt-6.3-astra`, `gemini-4-neon` at `xhigh`): 1 P1 fix applied (added
   concurrent unique-key conflict reload), 1 escalation added to Open decisions
   (fractional-cent rounding).
 - **Unknowns:** live retry volume, current duplicate rate, and downstream

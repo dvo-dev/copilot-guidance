@@ -182,7 +182,7 @@ implementation agent to weigh against production practicality.
 **Source snapshot, review status, and unknowns:**
 
 - Inspected synthetic rev `abc1234` (tests inspected, not run).
-- 1-round `topic` `adversarial-review` (`claude-opus-5.5`, `gpt-6.2-astra`,
+- 1-round `topic` `adversarial-review` (`claude-opus-5.5`, `gpt-6.3-astra`,
   `gemini-4-neon` at `xhigh`): 1 P1 fix applied (concurrent unique-key reload),
   1 escalation added to Open decisions (fractional-cent rounding).
 - Unknowns: live retry volume, current duplicate rate, and alerting thresholds.

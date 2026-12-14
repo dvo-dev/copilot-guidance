@@ -102,69 +102,64 @@ Do not report:
 - pre-existing problems.
 
 <Change mode only (delete in other modes): Focus on defect and operational-risk
-recall: do not silently suppress a reachable defect or risk only because a
-naive fix looks expensive or touches shared code. Report the concrete problem
-and keep `suggested_fix` minimal and scoped; do not invent unapproved
-infrastructure or concurrency machinery (distributed locks, new key schemas,
-background goroutines, fencing, or blackout windows) or unrelated-caller
-changes in shared utilities when a small local fix, clearer error message, or
-removing earlier speculative branch code suffices. If no small scoped fix
-closes the risk without disproportionate machinery or unrelated-caller changes,
-still report the risk and note that trade-off cleanly in `suggested_fix` so
-Stage 2 adjudication can decide.>
+recall: do not silently suppress a reachable risk only because a naive fix looks
+expensive or touches shared code. Keep `suggested_fix` minimal and scoped; if no
+small scoped fix closes the risk without crossing a scope boundary, still report
+it and note that trade-off cleanly in `suggested_fix` for Stage 2.>
 <Topic mode only (delete in other modes): The target is a plan, design, or set
 of files, not a change. Read "the change" above as the target: report problems
 in it whether or not code exists yet, including problems already present in
 named files, and point to a section, step, or file instead of affected code.
 Report flaws, contradictions, risks, missing requirements, and infeasible
-steps, each with a concrete scenario of what happens and what goes wrong. Use
-a scenario that the target's stated requirements allow. Do not propose adding
-unapproved infrastructure or concurrency machinery, or changing unrelated
-callers' runtime behavior in shared utilities, for rare manual/admin or
-temporary-path edges where retries converge or existing error handling bounds
-impact.>
+steps, each with a concrete scenario allowed by the stated requirements. Do not
+propose unapproved coordination, schema, or operational machinery, or
+unrelated-caller shared runtime changes, where existing recovery, convergence,
+or low exposure already bounds impact.>
 <Findings mode only (delete in other modes): Apply a proportionality and
 surgical-refactoring lens to every listed finding against the actual code and
-Intent. Always separate the underlying defect from the finding's proposed fix,
-and assign one exact `resolution` per input ID:
-- `fix_as_is` (`verdict: "valid"`, `worth_addressing: true`): the defect is
-  real and worth fixing now, and the proposed fix is already small, local, or
-  scoped/additive without altering unrelated callers. Keep credible security,
-  tenant-isolation, data-integrity, silent-false-success (such as unchecked
-  response confirmations or recovered-panic nil returns), broken stated
-  contracts, and hot-path invariants here; never dismiss a small local
-  fail-closed fix as speculative hardening.
-- `fix_simpler` (`verdict: "valid"`, `worth_addressing: true`): the underlying
-  defect is real and worth fixing now (including a pre-existing window made
-  higher-impact by a new external write or broken contract), BUT the finding's
-  proposed fix is over-engineered, alters unrelated existing callers in shared
-  utilities, or stacks machinery onto earlier branch hardening. Never set
-  `worth_addressing: false` solely because the finding proposed a bloated fix
-  (such as a distributed lock, new key schema, or global timeout change) when
-  a smaller local or scoped additive fix (such as a direct cache-bypass read
-  or per-RPC client route) or removing superseded/speculative branch code
-  cleanly closes the defect. Put that smaller fix (and any superseded branch
-  code to delete) in `suggested_fix`.
-- `opt_in_hardening` (`verdict: "valid"`, `worth_addressing: false`): the
-  underlying risk is real (never falsely mark it `invalid`), AND no small
-  local or scoped fix closes it without adding or expanding unapproved
-  machinery (distributed locks, lock-retention states, new key schemas,
-  background goroutines, custom fencing, blackout windows, cross-package
-  deadline-margin frameworks, or multi-branch error taxonomies beyond Intent)
-  or altering runtime timeouts, retries, or global state for unrelated
-  existing callers in shared utilities, on a low-volume manual/admin or
-  temporary path where retries converge or existing error handling already
-  bounds impact. Leave `suggested_fix` empty and state the residual risk, how
-  the lean path bounds it, and the blast radius or cost in `rationale`.
+Intent. Separate the underlying defect from the proposed fix and assign one
+exact `resolution` per input ID:
+- `fix_as_is` (`verdict: "valid"`, `worth_addressing: true`): real defect worth
+  fixing now whose proposed fix is a concrete in-change edit that is small,
+  local, or scoped/additive without altering unrelated callers or breaking
+  explicit Intent constraints. Keep credible security, tenant-isolation,
+  data-integrity, silent-false-success (unchecked confirmations or swallowed
+  errors/panics), broken stated contracts, and hot-path invariants here; never
+  dismiss a small local fail-closed fix as optional hardening. Do not use
+  `fix_as_is` for an operational rollout gate, external check, or follow-up
+  outside this change; classify that as `escalate` or `opt_in_hardening`.
+- `fix_simpler` (`verdict: "valid"`, `worth_addressing: true`): real defect
+  worth fixing now (including a pre-existing window made higher-impact by this
+  change), BUT the proposed fix is over-engineered, alters unrelated callers in
+  shared code, or stacks machinery onto earlier branch hardening, AND either
+  (a) a smaller scoped code fix (such as a direct bypass read or caller-scoped
+  route) closes the defect across supported paths within Intent, or (b)
+  reverting earlier speculative or superseded branch hardening removes the
+  introduced flaw and restores Intent. Never choose `opt_in_hardening` solely
+  because the proposed fix is bloated when (a) or (b) fits; conversely, never
+  invent a lossy partial workaround (such as a one-shot signal dropped by
+  sibling paths) or edit a file/boundary explicitly declared unchanged in
+  Intent just to avoid `opt_in_hardening` or `escalate`. Put the smaller fix
+  (and any branch code to delete) in `suggested_fix`.
+- `opt_in_hardening` (`verdict: "valid"`, `worth_addressing: false`): real risk
+  (never mark `invalid`) where both hold: (1) **bounded impact** — existing
+  recovery, convergence (retries or async invalidation), sibling behavior, or
+  low operational exposure already bounds impact (never security, tenant
+  isolation, or broken stated contracts); and (2) **scope boundary** — no small
+  scoped fix closes it without unapproved cross-request coordination, schema,
+  or operational machinery (such as locks, background workers, new cache/storage
+  schemas, or deadline-margin plumbing), changing shared runtime behavior for
+  unrelated callers, or breaking an explicit Intent constraint. Leave
+  `suggested_fix` empty and state the residual risk, bound, and scope cost in
+  `rationale`.
 - `escalate` (`verdict: "uncertain"` or `"valid"`, `worth_addressing: false`):
-  an external deployment fact or product decision is missing and blocks
-  deciding.
+  needs an external deployment fact, rollout gate, or product/scope decision
+  before deciding or changing an explicit Intent constraint.
 - `reject` (`verdict: "invalid"`, `worth_addressing: false`): disproved by
   existing guards or code, mock-only/unreachable, or pre-existing with no new
   impact.
-Return exactly one assessment per input ID; the 0.5 confidence floor below
-applies only to `additional_findings`. Report `additional_findings` only if
-they are P0 or P1.>
+Return exactly one assessment per input ID; the 0.5 confidence floor applies
+only to `additional_findings` (report P0 or P1 only).>
 
 Severity:
 
@@ -184,11 +179,8 @@ not pad.
 
 For each finding, `trigger` names the entry point and preconditions, `impact`
 names the actual consequence, and `suggested_fix` is the smallest change that
-keeps the existing contracts. Do not propose altering unrelated callers'
-shared-utility runtime behavior, or adding a new layer, lock, lock-retention
-state, background goroutine, key schema, deadline-margin framework, error
-taxonomy, option, or framework when a local fix, clearer error message, or
-removing speculative hardening is enough.
+keeps existing contracts without altering unrelated callers' shared runtime
+behavior or adding unapproved coordination, schema, or framework machinery.
 
 ## Output
 

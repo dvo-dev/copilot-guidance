@@ -237,13 +237,27 @@ first:
    pass Stage 1 slot attribution, vote counts, earlier rounds, or `ledger.md`.
 4. **Parent adjudication:** Verify each candidate's Stage 2 resolutions
    (`fix_as_is`, `fix_simpler`, `opt_in_hardening`, `escalate`, `reject`)
-   against the code, callers, and ledger before writing any code, keeping
+   against the code, callers, ledger, and each slot's actual `suggested_fix`
+   text (never blindly counting JSON labels — reclassify non-code operational
+   rollout gates or follow-ups as `escalate`) before writing any code, keeping
    [adversarial-review](../adversarial-review/SKILL.md#4-adjudicate)'s P0/P1
    bias guard (using the highest rating across Stage 1, Stage 2, and the
    parent):
+   - Keep user-confirmed Intent constraints immutable across rounds: never
+     auto-edit a file or boundary explicitly declared unchanged in Intent, and
+     never silently drop an Intent constraint from a later round's packet
+     (escalate instead).
    - A finding fixed earlier but raised again means the fix may be incomplete.
-   - `fix_as_is` / `fix_simpler` -> `fix` (apply the smaller scoped fix and
-     remove any superseded branch workaround in the same commit).
+   - On confirmation or follow-up rounds (`L2+`, including at the fix-cycle
+     cap), when a finding flags flaws *inside code introduced by an earlier
+     review-fix commit*, explicitly weigh reverting/backtracking that fix
+     commit (and its branch-only tests) alongside fixing forward; at the cap,
+     surface the backtrack option alongside forward options under **Needs human
+     judgment**.
+   - `fix_as_is` / `fix_simpler` -> `fix` only when the edit closes the defect
+     across supported paths within Intent (remove any superseded branch
+     workaround in the same commit); never apply a lossy partial workaround or
+     break a frozen Intent boundary.
    - `opt_in_hardening` -> write no code; classify `escalate` (for **Needs
      human judgment** first) when any reviewer rated it P0 or P1, or `defer`
      (for **Optional hardening (opt-in)**) when P2 or P3.
@@ -263,8 +277,11 @@ Take the first case that applies:
   `not_reviewed`, exit with an escalation that names it instead.
 - **Fix cycles used up (N done, where N is the fix-cycle setting):** this
   review was the confirmation review.
-  1. Adjudicate it fully, including verification.
-  2. Report its fix items as "valid, not fixed: fix-cycle cap reached".
+  1. Adjudicate it fully, including verification (including evaluating the
+     backtrack option when findings hit code added by an earlier fix cycle).
+  2. Report its fix items as "valid, not fixed: fix-cycle cap reached" (with
+     backtrack vs. forward-fix trade-offs under **Needs human judgment** when
+     cycle-introduced code is implicated).
   3. Exit without fixing anything.
 - **Otherwise:** start a fix cycle.
 
@@ -324,11 +341,10 @@ Then:
 Escalate instead of spending another cycle when:
 
 - a finding still recurs after a second fix;
-- closing the finding requires new unapproved infrastructure or concurrency
-  machinery (such as distributed locks, new key schemas, or background
-  goroutines), altering runtime behavior or global state for unrelated
-  existing callers in shared utilities, or stacking another layer onto
-  speculative hardening; or
+- closing the finding crosses a scope boundary (unapproved infrastructure,
+  schema, or concurrency machinery, altering shared runtime behavior for
+  unrelated callers, stacking machinery onto earlier branch hardening, or
+  editing a file/boundary explicitly declared unchanged in Intent); or
 - the fix would change scope or behavior that the plan did not approve.
 
 ## 7. Report
@@ -344,6 +360,11 @@ or user:
   commit with `git diff --shortstat` from the base to the commit's parent and
   to the commit; include the models and efforts used, any degraded status,
   and each candidate that needs approval, in one line each;
+- when any fix commit landed after `Simplify once` (using `audit_base` =
+  `simplify committed <sha>`, or pre-round-1 `Head` on `simplify no change`),
+  one deterministic **Post-Simplify growth** line:
+  `git diff --shortstat <audit_base>..HEAD` plus any non-test files changed
+  after `audit_base` that were not already changed in `<base>..<audit_base>`;
 - the commands actually run and their results, including baseline failures;
 - counts of fixed, rejected, deferred, escalated, and valid-but-not-fixed
   findings, with blocking items (P0 or P1) first;
